@@ -7,7 +7,7 @@ Phone-friendly page for planning trout trips on the Chattahoochee below Buford D
 - live USGS turbidity, E. coli estimate and water temperature at Medlock
 - a 30-day log
 
-Live at https://river.inchull.com
+Live at https://hoochwatch.com
 
 - `index.html` is the whole app. It reads live USGS gauge data in the browser.
 - `scripts/scrape_schedule.py` copies the Buford Dam generation schedule from the USACE Mobile District page into `data/schedule.json`.

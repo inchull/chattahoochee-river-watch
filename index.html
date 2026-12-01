@@ -57,7 +57,8 @@ ul.reasons li{display:flex;gap:8px;align-items:flex-start}
 .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px;background:var(--muted)}
 .g{background:var(--good)}.w{background:var(--warn)}.b{background:var(--bad)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tiles .tile:last-child{grid-column:1/-1}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}.tiles .tile:last-child{grid-column:auto}.tiles .tile{padding:10px}.tiles .tile .v{font-size:20px}}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
 .tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .tile .v{font:600 22px/1.2 var(--f-mono);font-variant-numeric:tabular-nums;margin-top:2px}
@@ -319,7 +320,7 @@ const LAT=33.998, LON=-84.200;
 // Turbidity bands for trout fishing (FNU): one definition used by scores, tiles, notes and the map
 const TURB_BANDS=[{max:3,c:'g',name:'Clear',fish:'good fishing'},{max:6,c:'w',name:'Slight stain',fish:'fishing starts to drop off'},{max:10,c:'w',name:'Light stain',fish:'poor fishing'},{max:20,c:'b',name:'Stained',fish:'not worth going'},{max:Infinity,c:'b',name:'Muddy',fish:'not worth going'}];
 const turbBand=v=>TURB_BANDS.find(b=>v<b.max);
-const SITES={dam:'02334430',settles:'02334653',med:'02335000',atl:'02336000',buf:'02334500',pow:'02335880'};
+const SITES={dam:'02334430',settles:'02334653',med:'02335000',atl:'02336000',buf:'02334500',pow:'02335880',ros:'02335450',mfd:'02335815'};
 // USGS rain gauges along the reach (basin average): Medlock, Suwanee Cr, Crooked Cr, Big Cr, Morgan Falls, Powers Ferry
 const RAIN_SITES=['02335000','02334885','02335350','02335700','02335810','02335880'];
 const H=3600e3;
@@ -338,7 +339,7 @@ const relH=d=>{const h=(d-Date.now())/H, a=Math.abs(h), v=a<1?Math.round(a*60)+'
 // USGS posts new readings every 15 min. A full 31-day pull is ~1.8 MB, so it happens once per device;
 // after that a refresh asks USGS only for readings newer than what this browser already has (a few KB),
 // and never more often than once every 2 minutes.
-const CACHE_KEY='usgsCacheV3', MIN_GAP=2*60e3, FULL_DAYS=31;
+const CACHE_KEY='usgsCacheV4', MIN_GAP=2*60e3, FULL_DAYS=31;
 let DATA=null, lastFetch=0, inflight=null;
 function cacheLoad(){
   try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); if(!c) return null;
@@ -353,7 +354,7 @@ async function fetchUSGS(since){
   const range=since?`startDT=${new Date(since).toISOString()}`:`period=P${FULL_DAYS}D`;
   const base=`https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&${range}`;
   const urls=[`${base}&sites=${SITES.dam}&parameterCd=00060`,`${base}&sites=${SITES.med}&parameterCd=00060,00065,63680,99407,00010,00045`,`${base}&sites=${SITES.atl}&parameterCd=00060,00065,63680,99407,00010`,
-    `${base}&sites=${SITES.buf},${SITES.pow}&parameterCd=63680`,`${base}&sites=${RAIN_SITES.filter(x=>x!==SITES.med).join(',')}&parameterCd=00045`];
+    `${base}&sites=${SITES.buf},${SITES.pow}&parameterCd=63680`,`${base}&sites=${SITES.settles},${SITES.ros},${SITES.mfd}&parameterCd=00060`,`${base}&sites=${RAIN_SITES.filter(x=>x!==SITES.med).join(',')}&parameterCd=00045`];
   const jsons=await Promise.all(urls.map(async u=>{const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json()}));
   const S={};
   for(const ts of jsons.flatMap(j=>j.value.timeSeries)){
@@ -495,12 +496,14 @@ function render(S){
   const phaseTxt={low:`Low water at ${where}.`,incoming:'Release heading downstream.',rising:'Release arriving.',high:'Release water at the ramp.',falling:'Release water dropping out.'}[phase];
 
   // Tiles
+  const phaseCls=phase==='low'?'g':phase==='falling'||phase==='incoming'?'w':'b';
   const tile=(k,v,u,cls,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}<small> ${u}</small></div><div class="s"><i class="dot ${cls}"></i>${s}</div></div>`;
   $('tiles').innerHTML=[
-    tile('Medlock stage',st?st.v.toFixed(2):'–','ft',phase==='low'?'g':phase==='falling'||phase==='incoming'?'w':'b',q?Math.round(q.v).toLocaleString()+' cfs':''),
+    tile('Medlock stage',st?st.v.toFixed(2):'–','ft',phaseCls,{low:'Low water',incoming:'Release coming',rising:'Rising',high:'High water',falling:'Dropping'}[phase]),
+    tile('Medlock flow',q?Math.round(q.v).toLocaleString():'–','cfs',phaseCls,dq?'Dam '+Math.round(dq.v).toLocaleString()+' cfs':''),
     tile('Turbidity',tu?tu.v:'–','FNU',!tu?'':turbBand(tu.v).c,!tu?'':turbBand(tu.v).name),
     tile('E. coli est.',ec?ec.v:'–','/100mL',!ec?'':ec.v<235?'g':ec.v<1000?'w':'b',!ec?'':ec.v<235?'Under 235':'Over 235'),
-    tile('Water temp',tempF!=null?tempF.toFixed(0):'–','°F',tempF==null?'':tempF<=65&&tempF>=45?'g':tempF>68?'b':'w',dq?'Dam '+Math.round(dq.v).toLocaleString()+' cfs':'')
+    tile('Water temp',tempF!=null?tempF.toFixed(0):'–','°F',tempF==null?'':tempF<=65&&tempF>=45?'g':tempF>68?'b':'w',tempF==null?'':tempF<45?'Cold for trout':tempF<=65?'Trout range':tempF<=68?'Getting warm':'Too warm')
   ].join('');
 
   drawChart(medStage,dam,turb,ecoli,now);
@@ -660,8 +663,8 @@ function mapHover(ev){
   const near=LAUNCHES.reduce((a,b)=>Math.abs(b.km-cell.km)<Math.abs(a.km-cell.km)?b:a);
   const mi=Math.abs(near.km-cell.km)/1.609, where=mi<0.4?`at ${near.name}`:`${mi.toFixed(1)} mi ${cell.km>near.km?'below':'above'} ${near.name}`;
   const label={high:'Release water: high and fast',caution:'Water rising',falling:'Falling back after a release',low:'Low, normal water'}[cell.st]||'No data';
-  const s=cell.s||{};
-  $(M.read).innerHTML=`<div class="t">${fmtT(new Date(cell.t))}, ${where}</div><div>${label}${cell.q!=null?` · score <b>${cell.q}</b>`:''}</div>`+
+  const s=cell.s||{}, fq=CUR_CTX?flowAt(cell.km,cell.t,CUR_CTX):null;
+  $(M.read).innerHTML=`<div class="t">${fmtT(new Date(cell.t))}, ${where}</div><div>${label}${fq?` · <b>${fmtQ(fq.v,fq.est)} cfs</b>`:''}${cell.q!=null?` · score <b>${cell.q}</b>`:''}</div>`+
     (s.turb!=null?`<div>Turbidity <b>${s.turb} FNU</b> (${turbBand(s.turb).name.toLowerCase()}) · E. coli <b>${s.ec??'–'}</b>${s.tf!=null?` · <b>${s.tf.toFixed(0)}°F</b>`:''}</div>`:'');
   $(M.read).hidden=false;
 }
@@ -711,6 +714,8 @@ function driftPage(){
   if(r.ecHi) N.push(['w','E. coli estimate over 235 for part of the drift. Limit skin contact.']);
   if(to.id==='overlook') N.push(['w','The last stretch into Morgan Falls is slow reservoir water, so expect a longer drift than shown.']);
   if(!N.length) N.push(['g','Clean drift: no release water, clear water, inside legal hours.']);
+  { const a=flowAt(from.km,T,ctx), b=flowAt(to.km,r.end,ctx);
+    if(a&&b) N.push([r.hiShare>=0.25?'b':r.hit?'w':'g',`Flow about ${fmtQ(a.v,a.est)} cfs at ${from.name} when you put in, about ${fmtQ(b.v,b.est)} cfs at ${to.name} when you take out (${a.est||b.est?'projected':'measured'}).`]); }
   $('dNotes').innerHTML=N.map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
   DRIFT_LAST={day,path:r.pts,ramps:[from.id,to.id]};
   renderMap(ctx,{svg:'dmap',read:'dRead',...DRIFT_LAST});
@@ -1120,6 +1125,82 @@ function stateAt(km,t,ctx){
 // Backward-compatible wrapper: conditions at the selected launch point
 function slotState(t,ctx){return stateAt(launch().km,t,ctx)}
 
+// ---- Flow (cfs) at any river km and time ----
+// Above Morgan Falls, flow is measured at four USGS gauges. Between readings and into the future, each gauge
+// follows the dam: k[h] is the share of a change in dam outflow that reaches the gauge h hours later. Fitted
+// from hourly data Nov 2025 to Nov 2026 (dry hours only). A release flattens a lot on the way down: a 2.5 h,
+// +4,700 cfs release adds only about +1,300 cfs at Medlock. Backtested 6 to 24 h ahead, projections
+// were within 5-13% (median) of what the gauges then measured.
+// Projections start from each gauge's latest reading, so tributary flow and leftover rain water carry forward.
+const Q_GAUGES=[
+  {site:'02334430',km:0.7, pool:'upper',k:[1]},
+  {site:'02334653',km:13.7,pool:'upper',k:[0,.01,.43,.379,.016,.176,.018,.081,0,.041,0,.019,0,.015,.002,.012,.005,.011,.006,.012,.006,.01,.009,.003,.014,.001,.001,.001,.003,.009,0,.005,.001,.004,.003,.005,0,.002,0,.001]},
+  {site:'02335000',km:29.7,pool:'upper',k:[.001,.002,.003,.01,.045,.119,.152,.141,.127,.107,.088,.071,.057,.045,.035,.028,.022,.016,.012,.009,.007,.005,.005,.004,.004,.003,0,0,.002,.003,.001,0,.001,.001,0,0,0,.002,.001,.001]},
+  {site:'02335450',km:46.0,pool:'upper',k:[.002,.001,.002,.002,.003,.004,.011,.026,.057,.093,.109,.109,.101,.09,.078,.066,.056,.047,.04,.032,.026,.021,.017,.014,.011,.009,.008,.008,.006,.002,.001,.001,.001,.001]},
+  // Below Morgan Falls, Georgia Power re-times the water, so these follow its turbine schedule instead
+  {site:'02335815',km:59.1,pool:'lower'},
+  {site:'02336000',km:75.0,pool:'lower'}];
+// Corps megawatts to dam outflow, fitted from Nov 2026 schedule vs dam gauge (42 MW = 4,370 cfs, 61 MW = 5,750 cfs)
+const mwCfs=mw=>1320+72.6*mw;
+const fmtQ=(v,est)=>v==null?'–':(est?Math.round(v/10)*10:Math.round(v)).toLocaleString();
+function qSetup(ctx){
+  if(ctx.q) return ctx.q;
+  const S=ctx.S, now=+ctx.now, damA=S[SITES.dam+':00060']||[];
+  const low=damA.filter(p=>+p.t>now-48*H&&p.v<RELEASE_OFF).map(p=>p.v);
+  const Q={cache:new Map(), damBase:low.length?pct(low,0.5):640, damA, damLast:last(damA), gauges:{}};
+  ctx.q=Q;
+  for(const g of Q_GAUGES){
+    const a=S[g.site+':00060']||[], l=last(a); const o={g,a,last:l};
+    if(l&&g.k){ const r0=qRouted(g,+l.t,ctx); o.anchor=r0==null?null:l.v-r0; o.floor=Math.min(...a.filter(p=>+p.t>now-7*86400e3).map(p=>p.v))*0.9; }
+    Q.gauges[g.site]=o;
+  }
+  // Morgan Falls: flow per turbine unit from the latest reading and the schedule in effect then
+  const mf=Q.gauges[SITES.mfd];
+  if(mf.last){ const u=mfUnits(+mf.last.t); mf.perUnit=u>0?mf.last.v/u:null;
+    mf.floor=Math.min(...mf.a.filter(p=>+p.t>now-48*H).map(p=>p.v)); }
+  // Tributaries between Morgan Falls and Atlanta: median gap over 2 days (Atlanta lags about 3 h)
+  const at=Q.gauges[SITES.atl];
+  if(at.last&&mf.last){ const gaps=at.a.filter(p=>+p.t>now-48*H).map(p=>{const m=valAt(mf.a,+p.t-3*H); return m==null?null:p.v-m}).filter(x=>x!=null);
+    at.gain=gaps.length?Math.max(0,pct(gaps,0.5)):0; }
+  return Q;
+}
+// Dam outflow at t: measured, else the release (Corps megawatts, or the current measured flow) or the dam's low flow
+function damQ(t,ctx){
+  const Q=ctx.q, l=Q.damLast;
+  if(l&&t<=+l.t){ const v=valAt(Q.damA,t,2*H); if(v!=null) return v; }
+  for(const r of ctx.rel){ if(t>=+r.on&&t<+relOff(r)){
+    if(r.mw) return mwCfs(r.mw);
+    if(l&&+l.t>=+r.on&&l.v>=RELEASE_ON) return l.v;
+    return mwCfs(60); } }
+  return Q.damBase;
+}
+function qRouted(g,t,ctx){ let s=0; for(let h=0;h<g.k.length;h++) if(g.k[h]) s+=g.k[h]*damQ(t-h*H,ctx); return s; }
+// Flow at a gauge at t: {v, est}
+function gaugeQ(site,t,ctx){
+  const Q=qSetup(ctx), key=site+'|'+Math.round(t/(15*60e3)); if(Q.cache.has(key)) return Q.cache.get(key);
+  const o=Q.gauges[site], g=o.g; let out=null;
+  if(o.last&&t<=+o.last.t){ const v=valAt(o.a,t,2*H); if(v!=null) out={v,est:false}; }
+  if(!out&&o.last){
+    if(g.k){ if(o.anchor!=null) out={v:Math.max(o.floor||0,o.anchor+qRouted(g,t,ctx)),est:true}; }
+    else if(site===SITES.mfd){ const u=mfUnits(t); out={v:u!=null&&o.perUnit?Math.max(o.floor,u*o.perUnit):o.last.v,est:true}; }
+    else if(site===SITES.atl){ const m=gaugeQ(SITES.mfd,t-3*H,ctx); out=m?{v:m.v+(o.gain||0),est:true}:{v:o.last.v,est:true}; }
+  }
+  Q.cache.set(key,out); return out;
+}
+// Flow at river km at t, blended from the gauges on either side in the same pool: {v, est}
+function flowAt(km,t,ctx){
+  if(!ctx||!ctx.S) return null;
+  const pool=km>=59?'lower':'upper', G=Q_GAUGES.filter(g=>g.pool===pool);
+  if(km<=G[0].km) return gaugeQ(G[0].site,t,ctx);
+  const lastG=G[G.length-1];
+  if(km>=lastG.km){ // below Roswell (above Morgan Falls) or below Atlanta: same water, a little later
+    return gaugeQ(lastG.site,t-Math.max(0,prof(km).rise-prof(lastG.km).rise)*H,ctx); }
+  const i=G.findIndex(g=>g.km>=km), a=G[i-1], b=G[i], f=(km-a.km)/(b.km-a.km);
+  const qa=gaugeQ(a.site,t,ctx), qb=gaugeQ(b.site,t,ctx);
+  if(!qa||!qb) return qa||qb;
+  return {v:qa.v+(qb.v-qa.v)*f, est:qa.est||qb.est||(f>0.05&&f<0.95)};
+}
+
 // ---- Trip model ----
 // Most trips run about 4 hours in all: motor time up plus the float back
 const fmtDur=h=>{const m=Math.round(h*60), hh=Math.floor(m/60), mm=m%60; return hh&&mm?`${hh} h ${mm} min`:hh?`${hh} h`:`${mm} min`;};
@@ -1287,7 +1368,7 @@ function tripNotes(tr){
     return out;
   }
   const jet=TRIP.boat==='jet';
-  if(f.motorHigh) out.push(jet?['w','Running up through release water. Easy in a jet boat; watch for debris.']:['b',f.upstream?'Motoring up against release flow, about 4,000+ cfs. Slower run and more fuel.':'Motoring back up to the dam against release flow. Slower run and more fuel.']);
+  if(f.motorHigh) out.push(jet?['w','Running up through release water. Easy in a jet boat; watch for debris.']:['b',f.upstream?'Motoring up against release flow. Slower run and more fuel.':'Motoring back up to the dam against release flow. Slower run and more fuel.']);
   else if(f.motorRising) out.push(['w','Release water is building as you motor up.']);
   if(f.releaseHit) out.push(['w',`Release water reaches you about ${fmtT(new Date(f.releaseHit.t))}, ${f.releaseHit.into.toFixed(1)} h into the ${f.drift?'drift':'float'}. Expect rising, stained water${f.drift?' and a faster drift':''}.${jet?' In a jet boat you can run back up behind it to clearing water.':''}`]);
   if(!f.releaseHit && f.hiShare>=0.25) out.push(['b',`You’d be on release water for ${Math.round(f.hiShare*100)}% of the ${f.drift?'drift':'float'}: high, fast and stained. Tough fishing.`]);
@@ -1347,6 +1428,17 @@ function projTimeline(ctx,T){
   $('timeline').innerHTML=lines.map(([t,txt])=>+t===T?`<li class="now"><time>${fmtT(t)}</time><span><b>${txt}</b> <span class="foot">${day(t)}</span></span></li>`:`<li class="${t<when?'past':''}"><time>${fmtT(t)}</time><span>${txt} <span class="foot">${day(t)}${rel(+t)}</span></span></li>`).join('');
   return {r,on,off,rise:new Date(+on+p.rise*H),wade:new Date(+off+p.wade*H)};
 }
+// "Flow about 1,850 cfs at Medlock when you launch (projected), about 2,300 cfs at the take-out when you finish."
+function flowLine(ctx,T,tr){
+  const L=launch(), q=flowAt(L.km,T,ctx); if(!q) return null;
+  const st=stateAt(L.km,T,ctx), dq=gaugeQ(SITES.dam,T,ctx);
+  let t=`Flow about ${fmtQ(q.v,q.est)} cfs at ${SHORT[L.id]||L.name} when you ${TRIP.boat==='wade'?'start':'launch'} (${q.est?'projected':'measured'})`;
+  const to=tr&&tr.flags&&tr.flags.drift&&tr.fEnd?LAUNCHES.find(x=>x.name===tr.flags.to):null;
+  const end=tr&&tr.fEnd, qe=end?flowAt(to?to.km:L.km,end,ctx):null;
+  if(qe&&Math.abs(qe.v-q.v)>=Math.max(150,0.1*q.v)) t+=`, about ${fmtQ(qe.v,qe.est)} cfs ${to?`at ${SHORT[to.id]||to.name} when you take out`:`when you’re ${TRIP.boat==='wade'?'done':'back'}`}`;
+  if(dq&&L.km>1) t+=`. Dam ${fmtQ(dq.v,dq.est)} cfs`;
+  return [st?(st.water==='low'?'g':st.water==='high'?'b':'w'):'g',t+'.'];
+}
 function renderProjected(ctx,T){
   const L=launch(), sunT=sun(new Date(T)), past=T<Date.now(), PJ=past?'Looking back at':'Projected for', pj=past?'measured':'projected';
   if(closedAt(T,sunT)){ projTimeline(ctx,T); return renderClosed(T,sunT,L,true); }
@@ -1366,6 +1458,7 @@ function renderProjected(ctx,T){
   const R=[], pr=projTimeline(ctx,T);
   if(pr) R.push(['w',`${pr.r.src==='sched'?'Scheduled release':'Release'} ${fmtT(pr.on)}–${fmtT(pr.off)}${pr.on.toDateString()!==new Date(T).toDateString()?' '+pr.on.toLocaleDateString([], {weekday:'short'}):''}: water rises at ${SHORT[L.id]||L.name} about ${fmtT(pr.rise)}, wadeable again about ${fmtT(pr.wade)}.`]);
   if(water) R.push([st.water==='low'?'g':st.water==='high'?'b':'w',water]);
+  { const fl=flowLine(ctx,T,tr); if(fl) R.push(fl); }
   if(st&&st.turb!=null) R.push([turbBand(st.turb).c,`Turbidity about ${st.turb} FNU (${pj}): ${turbBand(st.turb).name.toLowerCase()}, ${turbBand(st.turb).fish}.`]);
   if(st&&st.ec!=null) R.push([st.ec<235?'g':'b',`E. coli estimate about ${st.ec}/100 mL (${pj}).`]);
   if(st&&st.tf!=null) R.push([st.tf>=45&&st.tf<=65?'g':'w',`Water about ${st.tf.toFixed(0)}°F.`]);
@@ -1449,7 +1542,8 @@ function renderVerdict(ctx){
   if(tr.score!=null&&!notes.length&&tr.flags.wade) notes.push(['g',`Steady, safe water at the ramp for your whole ${fmtDur(TRIP.float)} session.`]);
   if(tr.score!=null&&!notes.length&&tr.flags.drift) notes.push(['g',`Clean drift to ${tr.flags.to}. No release water reaches you.`]);
   if(tr.score!=null&&!notes.length) notes.push(['g',launch().id==='dam'?`Clean ${fmtDur(TRIP.float)} float and an easy run back to the dam. No release water reaches you.`:`Clear run up and a clean ${fmtDur(TRIP.float)} float. No release water reaches you.`]);
-  $('reasons').innerHTML=[...notes,...rainNotes(ctx),...R].map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
+  const fl=flowLine(ctx,+now,tr);
+  $('reasons').innerHTML=[...notes,...(fl?[fl]:[]),...rainNotes(ctx),...R].map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
 }
 
 function buildCtx(){
@@ -1557,6 +1651,7 @@ function renderBest(ctx){
   const why=[], st=b.st;
   const lvl={low:'Low, normal water at the ramp.',falling:'Water still dropping from a release at the ramp.',caution:'Release water arriving at the ramp.',high:'Release water at the ramp: high and fast.'}[st&&st.water];
   if(lvl) why.push(lvl);
+  { const fl=flowLine(ctx,b.T,b.tr); if(fl) why.push(fl[1]); }
   if(st&&st.turb!=null){ const tb=turbBand(st.turb); why.push(`Turbidity about ${st.turb} FNU: ${tb.name.toLowerCase()}, ${tb.fish}.`); }
   const notes=b.tr.score==null?[]:tripNotes(b.tr); for(const [,t] of notes.slice(0,2)) why.push(t);
   const relLine=(a,z)=>ctx.rel.filter(r=>+relOff(r)>a&&+r.on<z).sort((x,y)=>x.on-y.on)

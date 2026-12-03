@@ -1,0 +1,32 @@
+{
+ "rivers": [
+  {
+   "slug": "chattahoochee",
+   "name": "Chattahoochee",
+   "state": "GA",
+   "tier": "full",
+   "path": ""
+  },
+  {
+   "slug": "south-holston",
+   "name": "South Holston",
+   "state": "TN",
+   "tier": "lite",
+   "path": "south-holston/"
+  },
+  {
+   "slug": "watauga",
+   "name": "Watauga",
+   "state": "TN",
+   "tier": "lite",
+   "path": "watauga/"
+  },
+  {
+   "slug": "toccoa",
+   "name": "Toccoa",
+   "state": "GA",
+   "tier": "lite",
+   "path": "toccoa/"
+  }
+ ]
+}

@@ -1,0 +1,202 @@
+{
+ "slug": "watauga",
+ "name": "Watauga River",
+ "shortName": "Watauga",
+ "state": "TN",
+ "tier": "lite",
+ "subtitle": "below Wilbur Dam, Elizabethton, Tennessee",
+ "tz": "America/New_York",
+ "tzLabel": "ET",
+ "center": {
+  "lat": 36.355,
+  "lon": -82.22
+ },
+ "units": "mi",
+ "dams": [
+  {
+   "id": "tva-WL",
+   "name": "Wilbur Dam",
+   "operator": "TVA",
+   "schedule": {
+    "type": "tva",
+    "location": "WL"
+   },
+   "valueKind": "generators",
+   "releaseThreshold": 1,
+   "observedReleaseCfs": 700,
+   "unitWord": "generator",
+   "fork": "main",
+   "phone": "800-238-2264 (press 4 for release schedules)",
+   "sourceUrl": "https://www.tva.com/environment/lake-levels#WL"
+  }
+ ],
+ "gauges": [
+  {
+   "site": "03486000",
+   "name": "Elizabethton",
+   "mile": 8.2,
+   "params": [
+    "00060",
+    "00065"
+   ]
+  }
+ ],
+ "access": [
+  {
+   "id": "wilbur-dam-access",
+   "name": "Wilbur Dam access",
+   "mile": 0.1,
+   "lat": 36.3423,
+   "lon": -82.1281,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": 0.0,
+   "recede": 0.25,
+   "note": "Water rises right away when Wilbur generates.",
+   "source": "https://thepaddlinghub.com/directory/tennessee/wilbur-dam-access"
+  },
+  {
+   "id": "siam-bridge",
+   "name": "Siam Bridge",
+   "mile": 2.4,
+   "lat": 36.351,
+   "lon": -82.1545,
+   "verified": false,
+   "type": "both",
+   "wade": "common",
+   "arrive": 0.75,
+   "recede": 0.75,
+   "note": "Bridge on Wilbur Dam Rd; the name is inferred from the Siam community.",
+   "source": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+  },
+  {
+   "id": "hunter-bridge",
+   "name": "Hunter Bridge",
+   "mile": 4.5,
+   "lat": 36.3677,
+   "lon": -82.1687,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": 1.75,
+   "recede": 1.75,
+   "note": "",
+   "source": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+  },
+  {
+   "id": "lovers-lane-hwy-19e-ramp",
+   "name": "Lovers Lane / Hwy 19E ramp",
+   "mile": 8.2,
+   "lat": 36.3565,
+   "lon": -82.2234,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": 2.25,
+   "recede": 2.25,
+   "note": "The Elizabethton USGS gauge is at this ramp.",
+   "source": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+  },
+  {
+   "id": "riverside-park-elizabethton",
+   "name": "Riverside Park, Elizabethton",
+   "mile": 8.5,
+   "lat": 36.3556,
+   "lon": -82.2288,
+   "verified": true,
+   "type": "wade",
+   "wade": "common",
+   "arrive": 2.33,
+   "recede": 2.33,
+   "note": "",
+   "source": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+  },
+  {
+   "id": "sycamore-shoals-state-park",
+   "name": "Sycamore Shoals State Park",
+   "mile": 10.7,
+   "lat": 36.3424,
+   "lon": -82.2559,
+   "verified": true,
+   "type": "wade",
+   "wade": "common",
+   "arrive": 2.75,
+   "recede": 2.75,
+   "note": "",
+   "source": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+  },
+  {
+   "id": "blevins-rd-ramp",
+   "name": "Blevins Rd ramp",
+   "mile": 12.5,
+   "lat": 36.334,
+   "lon": -82.2706,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": 3.5,
+   "recede": 3.5,
+   "note": "",
+   "source": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+  },
+  {
+   "id": "smalling-bridge",
+   "name": "Smalling Bridge",
+   "mile": 14.1,
+   "lat": 36.3459,
+   "lon": -82.283,
+   "verified": true,
+   "type": "wade",
+   "wade": "common",
+   "arrive": 3.9,
+   "recede": 3.9,
+   "note": "Top of the Quality Zone. Arrival interpolated.",
+   "source": "https://www.openstreetmap.org/"
+  },
+  {
+   "id": "persinger-bridge-wagner-rd-ramp",
+   "name": "Persinger Bridge / Wagner Rd ramp",
+   "mile": 16.7,
+   "lat": 36.3697,
+   "lon": -82.2979,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": 4.5,
+   "recede": 4.5,
+   "note": "Last take-out above Boone Lake.",
+   "source": "https://www.howsyourriver.com/access_sites/usa-aggregate"
+  }
+ ],
+ "travel": {
+  "confidence": "local-estimate",
+  "fallH": 1.5,
+  "cautionFrac": 0.15,
+  "summary": "Arrival times are a local estimate from one fly-shop table (South Holston Angler), not measurements. Nobody publishes how fast the water drops, so “back down” assumes it takes as long as the rise took to arrive, plus time to settle.",
+  "sources": [
+   {
+    "name": "South Holston Angler",
+    "url": "https://www.southholstonangler.com/fly-fishing-watauga-river"
+   }
+  ]
+ },
+ "zones": [
+  {
+   "name": "Quality Zone",
+   "fromMile": 14.1,
+   "toMile": 16.7,
+   "kind": "special",
+   "text": "Quality Trout Fishing Area, Smalling Bridge down to the railroad bridges: 14 in minimum, 2 trout, no bait."
+  }
+ ],
+ "regs": {
+  "url": "https://www.tn.gov/twra/fishing-regs/trout-regulations.html",
+  "agency": "TWRA",
+  "summary": "Statewide trout rules, plus the Quality Zone from Smalling Bridge to the railroad bridges (14 in minimum, 2 trout, no bait)."
+ },
+ "notes": [
+  "Watauga Dam sits just above Wilbur; the river below responds to Wilbur.",
+  "TVA can change releases without notice. Spill and recreation releases add flow outside the generation schedule."
+ ]
+}

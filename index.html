@@ -212,6 +212,9 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 .bestAlt{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
 .bestAlt button,.bestTop button{font:600 13px inherit;padding:6px 12px;border-radius:999px;border:1px solid var(--good);background:none;color:var(--good);cursor:pointer;max-width:100%;white-space:normal;text-align:left}
 .bestTop button{background:var(--good);color:var(--panel)}
+/* Small menu to the other rivers */
+.rivers{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:-8px}
+.rivers a{color:var(--river);text-decoration:none}
 </style>
 </head>
 <body>
@@ -220,6 +223,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
     <h1>Hooch Watch<small id="sub">Chattahoochee River below Buford Dam</small></h1>
     <div class="hdr-right"><nav class="tabs" aria-label="Views"><a href="#" id="tabPlan">Planner</a><a href="#drift" id="tabDrift">Drift calculator</a></nav><button id="refresh" type="button">Refresh</button></div>
   </header>
+  <!-- river-menu --><nav class="rivers" aria-label="Rivers">Other rivers: <a href="south-holston/">South Holston</a> · <a href="watauga/">Watauga</a> · <a href="toccoa/">Toccoa</a></nav><!-- /river-menu -->
 
   <section class="panel" id="driftPage" hidden>
     <h2>Drift calculator</h2>

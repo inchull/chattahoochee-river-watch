@@ -1,0 +1,239 @@
+{
+ "slug": "south-holston",
+ "name": "South Holston River",
+ "shortName": "South Holston",
+ "state": "TN",
+ "tier": "lite",
+ "subtitle": "below South Holston Dam, Bristol, Tennessee",
+ "tz": "America/New_York",
+ "tzLabel": "ET",
+ "center": {
+  "lat": 36.5,
+  "lon": -82.17
+ },
+ "units": "mi",
+ "dams": [
+  {
+   "id": "tva-SHDT1",
+   "name": "South Holston Dam",
+   "operator": "TVA",
+   "schedule": {
+    "type": "tva",
+    "location": "SHDT1"
+   },
+   "valueKind": "generators",
+   "releaseThreshold": 1,
+   "observedReleaseCfs": 500,
+   "unitWord": "generator",
+   "fork": "main",
+   "phone": "800-238-2264 (press 4 for release schedules)",
+   "sourceUrl": "https://www.tva.com/environment/lake-levels#SHDT1"
+  }
+ ],
+ "gauges": [],
+ "access": [
+  {
+   "id": "tva-dam-boat-ramp-pine-circle",
+   "name": "TVA dam boat ramp (Pine Circle)",
+   "mile": 0.8,
+   "lat": 36.5217,
+   "lon": -82.1029,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": 0.5,
+   "recede": 1.25,
+   "note": "Ramp below the dam. TVA sounds a horn before generating.",
+   "source": "https://www.southholstonangler.com/fly-fish-south-holston-river"
+  },
+  {
+   "id": "osceola-island-weir-tva",
+   "name": "Osceola Island / weir (TVA)",
+   "mile": 1.3,
+   "lat": 36.5245,
+   "lon": -82.1095,
+   "verified": true,
+   "type": "wade",
+   "wade": "common",
+   "arrive": 0.75,
+   "recede": 1.25,
+   "note": "TVA trails and the labyrinth weir; the weir pool holds about 90 cfs at minimum flow.",
+   "source": "https://www.southholstonangler.com/fly-fish-south-holston-river"
+  },
+  {
+   "id": "emmett-bridge",
+   "name": "Emmett Bridge",
+   "mile": 1.5,
+   "lat": 36.5273,
+   "lon": -82.1133,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": 0.8,
+   "recede": 1.3,
+   "note": "Arrival interpolated between the weir and Big Springs.",
+   "source": "https://www.openstreetmap.org/"
+  },
+  {
+   "id": "tva-riverbend-access",
+   "name": "TVA Riverbend access",
+   "mile": 4.6,
+   "lat": 36.5164,
+   "lon": -82.1298,
+   "verified": false,
+   "type": "wade",
+   "wade": "common",
+   "arrive": 1.4,
+   "recede": 1.85,
+   "note": "Location approximate (where River Bend Rd meets the river). Arrival interpolated.",
+   "source": "https://fishingreports.orvis.com/southeast/tennessee/south-holston-river"
+  },
+  {
+   "id": "hickory-tree-bridge",
+   "name": "Hickory Tree Bridge",
+   "mile": 4.9,
+   "lat": 36.516,
+   "lon": -82.1362,
+   "verified": true,
+   "type": "wade",
+   "wade": "limited",
+   "arrive": 1.4,
+   "recede": 1.9,
+   "note": "Arrival interpolated.",
+   "source": "https://www.openstreetmap.org/"
+  },
+  {
+   "id": "big-springs-rd",
+   "name": "Big Springs Rd",
+   "mile": 7.9,
+   "lat": 36.4976,
+   "lon": -82.1619,
+   "verified": true,
+   "type": "both",
+   "wade": "limited",
+   "arrive": 2.0,
+   "recede": 3.0,
+   "note": "Published 2.5–3 h; shown earlier (see note on Bluff City).",
+   "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
+  },
+  {
+   "id": "webb-bridge-old-weaver-pike",
+   "name": "Webb Bridge (Old Weaver Pike)",
+   "mile": 10.3,
+   "lat": 36.4867,
+   "lon": -82.1954,
+   "verified": true,
+   "type": "wade",
+   "wade": "limited",
+   "arrive": 2.0,
+   "recede": 3.9,
+   "note": "Arrival interpolated.",
+   "source": "https://www.openstreetmap.org/"
+  },
+  {
+   "id": "weaver-pike-bridge",
+   "name": "Weaver Pike Bridge",
+   "mile": 10.6,
+   "lat": 36.4854,
+   "lon": -82.2003,
+   "verified": true,
+   "type": "both",
+   "wade": "limited",
+   "arrive": 2.0,
+   "recede": 4.0,
+   "note": "Published 3.5–4 h; shown earlier (see note on Bluff City). Coordinates are the bridge.",
+   "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
+  },
+  {
+   "id": "rock-hold",
+   "name": "Rock Hold",
+   "mile": 12.5,
+   "lat": 36.4671,
+   "lon": -82.2207,
+   "verified": false,
+   "type": "wade",
+   "wade": "limited",
+   "arrive": 2.0,
+   "recede": 4.0,
+   "note": "Location approximate (where Rock Hold Rd meets the river). Published 4 h; shown earlier.",
+   "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
+  },
+  {
+   "id": "j-forrest-thomas-twra",
+   "name": "J. Forrest Thomas (TWRA)",
+   "mile": 12.8,
+   "lat": 36.4641,
+   "lon": -82.2252,
+   "verified": true,
+   "type": "ramp",
+   "wade": "not",
+   "arrive": 2.0,
+   "recede": 5.0,
+   "note": "Published 3.5–5 h; shown earlier.",
+   "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
+  },
+  {
+   "id": "bluff-city-park",
+   "name": "Bluff City Park",
+   "mile": 15.4,
+   "lat": 36.4767,
+   "lon": -82.2641,
+   "verified": true,
+   "type": "ramp",
+   "wade": "not",
+   "arrive": 2.0,
+   "recede": 6.0,
+   "note": "Sources disagree: about 2–3 h (Appalachian Outdoors) against 5–6 h (Middle Tennessee Fly Fishers, South Holston Angler). Shown with the earliest, and every spot above it no later than that, for safety.",
+   "source": "https://www.appoutdoorsco.com/blog/south-holston-generation-schedule"
+  }
+ ],
+ "travel": {
+  "confidence": "local-estimate",
+  "fallH": 1.5,
+  "cautionFrac": 0.15,
+  "summary": "Arrival times are local estimates from fly-shop and club tables, not measurements. Where they disagree the earliest is shown, so water can reach you sooner than the shops say but not later than shown here. “Back down” uses the slowest published time.",
+  "sources": [
+   {
+    "name": "Middle Tennessee Fly Fishers",
+    "url": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
+   },
+   {
+    "name": "South Holston Angler",
+    "url": "https://www.southholstonangler.com/fly-fish-south-holston-river"
+   },
+   {
+    "name": "Appalachian Outdoors",
+    "url": "https://www.appoutdoorsco.com/blog/south-holston-generation-schedule"
+   }
+  ]
+ },
+ "zones": [
+  {
+   "name": "Spawning closure",
+   "fromMile": 4.6,
+   "toMile": 4.9,
+   "from": "11-01",
+   "to": "01-31",
+   "kind": "closed",
+   "text": "Closed to all fishing Nov 1–Jan 31: Hickory Tree Bridge upstream to the mouth of Bottom Creek."
+  },
+  {
+   "name": "Spawning closure",
+   "fromMile": 10.0,
+   "toMile": 10.7,
+   "from": "11-01",
+   "to": "01-31",
+   "kind": "closed",
+   "text": "Closed to all fishing Nov 1–Jan 31: lower end of Boy's Island (below Weaver Pike Bridge) up to the top of the first island above Webb Bridge."
+  }
+ ],
+ "regs": {
+  "url": "https://www.tn.gov/twra/fishing-regs/trout-regulations.html",
+  "agency": "TWRA",
+  "summary": "16–22 in protected slot, 7 trout a day with only 1 over 22 in; two reaches closed to all fishing Nov 1–Jan 31."
+ },
+ "notes": [
+  "No USGS gauge on the trout water. The only measured flow is TVA’s hourly dam discharge.",
+  "TVA can change releases without notice, and briefly pulses the unit to refill the weir pool."
+ ]
+}

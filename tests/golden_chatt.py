@@ -28,7 +28,7 @@ SCEN = {
     "prop-medlock-6am": dict(trip=T(), now=NOW - (NOW % 86400000) + 11 * 3600000),   # 06:00 EST
     "wade-abbotts-night": dict(trip=T(boat="wade", motor=0, float=4, launch="abbotts"), now=NOW - (NOW % 86400000) + 3 * 3600000),
 }
-MENU = re.compile(r"<!-- river-menu -->.*?<!-- /river-menu -->", re.S)
+MENU = re.compile(r"[ \t]*<!-- river-menu -->.*?<!-- /river-menu -->[ \t]*\n?", re.S)
 
 def render(port, s):
     q = {"fx": "chatt"}
@@ -44,7 +44,7 @@ def render(port, s):
     if not m: raise SystemExit("no <main> rendered:\n" + dom[:2000] + out.stderr[-2000:])
     body = m.group(0)
     menus = MENU.findall(body)
-    return MENU.sub("<!-- river-menu (excluded) -->", body), menus
+    return MENU.sub("", body), menus
 
 def main():
     record = "--record" in sys.argv

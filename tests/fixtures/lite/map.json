@@ -1,0 +1,10 @@
+{
+ "now": 1796336685242,
+ "files": {
+  "data/dams/tva-BRDG1.json": "tva-BRDG1.json",
+  "data/dams/tva-SHDT1.json": "tva-SHDT1.json",
+  "data/dams/tva-WL.json": "tva-WL.json",
+  "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=03486000&parameterCd=00060,00065": "usgs-watauga.json",
+  "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=03559500&parameterCd=00060,00065,00010": "usgs-toccoa.json"
+ }
+}

@@ -330,6 +330,8 @@ const RELEASE_ON=2000, RELEASE_OFF=1500;
 
 const $=id=>document.getElementById(id);
 const fmtT=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+// "Last checked 12:31 PM" (weekday added when the last check wasn't today)
+const lastChecked=()=>{if(!SCHED||!SCHED.updated) return 'Last checked: never'; const u=new Date(SCHED.updated); return 'Last checked '+(dayKey(u)===dayKey(new Date())?'':u.toLocaleDateString([], {weekday:'short'})+' ')+fmtT(u);};
 const fmtDT=d=>{const today=new Date();const tom=new Date(Date.now()+86400e3);
   const day=d.toDateString()===today.toDateString()?'':d.toDateString()===tom.toDateString()?'Tmrw ':d.toLocaleDateString([], {weekday:'short'})+' ';
   return day+fmtT(d)};
@@ -1403,7 +1405,7 @@ function releaseFor(ctx,T){
 function todayReleases(ctx){
   const now=+ctx.now, k=dayKey(new Date(now));
   const list=ctx.rel.filter(r=>dayKey(new Date(r.on))===k).sort((a,b)=>a.on-b.on);
-  if(!list.length) return (SCHED&&SCHED.days[k])?'No release today.':'Today’s release schedule isn’t posted yet.';
+  if(!list.length) return (SCHED&&SCHED.days[k])?'No release today.':`Today’s release schedule: ${lastChecked()}.`;
   const one=r=>{const on=+r.on, off=r.off?+r.off:null;
     if(!off){ // running now per the dam gauge: take the end time from the Corps schedule
       const po=projOff(on);
@@ -1682,7 +1684,7 @@ function renderWindows(){
   let html=`<div class="legend2"><span><i style="background:var(--good)"></i>Great launch</span><span><i style="background:var(--warn)"></i>Closing / so-so</span><span><i style="background:var(--bad)"></i>Poor</span><span><i style="background:var(--river)"></i>Release water at your ramp</span></div>`;
   for(const d of days){
     const schedDay=sched.filter(r=>dayKey(r.on)===dayKey(d));
-    html+=dayRow(d,ctx,{isToday:dayKey(d)===dayKey(now),meta:`Dam schedule: <b>${SCHED&&SCHED.days[dayKey(d)]?relTxt(schedDay):'not posted'}</b>`});
+    html+=dayRow(d,ctx,{isToday:dayKey(d)===dayKey(now),meta:`Dam schedule: <b>${SCHED&&SCHED.days[dayKey(d)]?relTxt(schedDay):lastChecked()}</b>`});
   }
   const tom=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
   if(!SCHED||!SCHED.days[dayKey(tom)]) html+=`<div class="day"><div class="d">${tom.toLocaleDateString([], {weekday:'short'})}<small>${tom.toLocaleDateString([], {month:'short',day:'numeric'})}</small></div><div class="meta">The Corps hasn’t posted this schedule yet. Releases ran every day of the last 60, most starting 4–7 PM.</div></div>`;

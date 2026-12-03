@@ -1,0 +1,336 @@
+{
+ "slug": "tuckasegee",
+ "name": "Tuckasegee River",
+ "shortName": "Tuckasegee",
+ "state": "NC",
+ "tier": "lite",
+ "subtitle": "below the West Fork and East Fork dams, Jackson County, North Carolina",
+ "tz": "America/New_York",
+ "tzLabel": "ET",
+ "center": {
+  "lat": 35.35,
+  "lon": -83.22
+ },
+ "units": "mi",
+ "dams": [
+  {
+   "id": "duke-west-fork",
+   "name": "West Fork (Lake Glenville)",
+   "operator": "Duke Energy",
+   "schedule": {
+    "type": "duke",
+    "river": "West Fork"
+   },
+   "valueKind": "onoff",
+   "releaseThreshold": 1,
+   "fork": "west",
+   "raisedOnly": true,
+   "addsCfs": "about 250–500",
+   "phone": "800-829-5253",
+   "sourceUrl": "https://lakes.duke-energy.com/index.html#/flowreleases/2"
+  },
+  {
+   "id": "duke-east-fork",
+   "name": "East Fork (Cedar Cliff)",
+   "operator": "Duke Energy",
+   "schedule": {
+    "type": "duke",
+    "river": "East Fork"
+   },
+   "valueKind": "onoff",
+   "releaseThreshold": 1,
+   "fork": "east",
+   "addsCfs": "about 450–700",
+   "phone": "800-829-5253",
+   "sourceUrl": "https://lakes.duke-energy.com/index.html#/flowreleases/2"
+  }
+ ],
+ "gauges": [
+  {
+   "site": "03508050",
+   "name": "near Cullowhee (SR 1172)",
+   "mile": 3.0,
+   "params": [
+    "00060",
+    "00065"
+   ]
+  },
+  {
+   "site": "03510577",
+   "name": "Barker’s Creek",
+   "mile": 22.6,
+   "params": [
+    "00060",
+    "00065",
+    "00010",
+    "63680"
+   ]
+  },
+  {
+   "site": "03513000",
+   "name": "Bryson City",
+   "mile": 37.0,
+   "params": [
+    "00060",
+    "00065"
+   ]
+  }
+ ],
+ "turbBands": {
+  "provisional": true,
+  "bands": [
+   {
+    "max": 3,
+    "c": "g",
+    "name": "Clear"
+   },
+   {
+    "max": 10,
+    "c": "w",
+    "name": "Stained"
+   },
+   {
+    "max": null,
+    "c": "b",
+    "name": "Muddy"
+   }
+  ]
+ },
+ "access": [
+  {
+   "id": "east-laporte-river-park",
+   "name": "East LaPorte River Park",
+   "mile": 3.5,
+   "lat": 35.29807,
+   "lon": -83.14689,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": {
+    "west": 2.63,
+    "east": 2.47,
+    "both": 2.22
+   },
+   "recede": {
+    "west": 2.63,
+    "east": 2.47,
+    "both": 2.22
+   },
+   "note": "Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "lena-davis-river-access",
+   "name": "Lena Davis River Access",
+   "mile": 8.4,
+   "lat": 35.31497,
+   "lon": -83.17612,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": {
+    "west": 5.02,
+    "east": 4.52,
+    "both": 4.13
+   },
+   "recede": {
+    "west": 5.02,
+    "east": 4.52,
+    "both": 4.13
+   },
+   "note": "Next to Cullowhee Dam. Duke publishes arrival times for Cullowhee.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "locust-creek-access",
+   "name": "Locust Creek Access",
+   "mile": 12.2,
+   "lat": 35.33406,
+   "lon": -83.1969,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": {
+    "west": 6.77,
+    "east": 6.02,
+    "both": 5.53
+   },
+   "recede": {
+    "west": 6.77,
+    "east": 6.02,
+    "both": 5.53
+   },
+   "note": "Just above the NC 107 bridge, the top of the delayed-harvest water. Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "webster-sr-116-bridge",
+   "name": "Webster (SR 116 bridge)",
+   "mile": 14.4,
+   "lat": 35.3462,
+   "lon": -83.2193,
+   "verified": false,
+   "type": "wade",
+   "wade": "common",
+   "arrive": {
+    "west": 7.68,
+    "east": 6.8,
+    "both": 6.27
+   },
+   "recede": {
+    "west": 7.68,
+    "east": 6.8,
+    "both": 6.27
+   },
+   "note": "Middle of the delayed-harvest water. Location approximate (Webster town centre, not a named access). Duke publishes arrival times for Webster.",
+   "source": "https://lakes.duke-energy.com/index.html#/flowarrivals/2"
+  },
+  {
+   "id": "c-j-harris-access",
+   "name": "C.J. Harris Access",
+   "mile": 17.7,
+   "lat": 35.3653,
+   "lon": -83.24816,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": {
+    "west": 9.66,
+    "east": 8.54,
+    "both": 7.81
+   },
+   "recede": {
+    "west": 9.66,
+    "east": 8.54,
+    "both": 7.81
+   },
+   "note": "Probably near the lower end of the delayed-harvest water. Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "dillsboro-launch-park",
+   "name": "Dillsboro launch park",
+   "mile": 18.1,
+   "lat": 35.36741,
+   "lon": -83.25247,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": {
+    "west": 9.85,
+    "east": 8.72,
+    "both": 7.96
+   },
+   "recede": {
+    "west": 9.85,
+    "east": 8.72,
+    "both": 7.96
+   },
+   "note": "NC Wildlife listed the Dillsboro access as closed for flood repairs; check before going. Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "barkers-creek-access",
+   "name": "Barkers Creek Access",
+   "mile": 22.8,
+   "lat": 35.38876,
+   "lon": -83.29473,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": {
+    "west": 11.46,
+    "east": 10.31,
+    "both": 9.36
+   },
+   "recede": {
+    "west": 11.46,
+    "east": 10.31,
+    "both": 9.36
+   },
+   "note": "The Barker’s Creek USGS gauge (turbidity, temperature) is here. Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "whittier-access",
+   "name": "Whittier Access",
+   "mile": 29.0,
+   "lat": 35.43281,
+   "lon": -83.35997,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": {
+    "west": 13.79,
+    "east": 12.28,
+    "both": 11.33
+   },
+   "recede": {
+    "west": 13.79,
+    "east": 12.28,
+    "both": 11.33
+   },
+   "note": "Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  },
+  {
+   "id": "ela-access",
+   "name": "Ela Access",
+   "mile": 32.0,
+   "lat": 35.45291,
+   "lon": -83.39308,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": {
+    "west": 14.92,
+    "east": 13.23,
+    "both": 12.28
+   },
+   "recede": {
+    "west": 14.92,
+    "east": 13.23,
+    "both": 12.28
+   },
+   "note": "Below Duke’s last point; arrival extrapolated. Arrival interpolated by river mile between Duke’s published points.",
+   "source": "https://nominatim.openstreetmap.org/"
+  }
+ ],
+ "travel": {
+  "confidence": "operator",
+  "fallH": 1.0,
+  "cautionFrac": 0.4,
+  "summary": "Arrival times are Duke Energy’s published times for most of the flow to arrive, by which fork is releasing (spots between Duke’s points are interpolated). A local fly shop says the first rise comes up to 2 hours sooner, so the page warns of rising water well before Duke’s time.",
+  "sources": [
+   {
+    "name": "Duke Energy flow arrivals",
+    "url": "https://lakes.duke-energy.com/index.html#/flowarrivals/2"
+   },
+   {
+    "name": "Tuckaseegee Fly Shop",
+    "url": "https://tuckflyshop.com/streamflow"
+   }
+  ]
+ },
+ "zones": [
+  {
+   "name": "Delayed Harvest",
+   "fromMile": 12.7,
+   "toMile": 18.0,
+   "from": "10-01",
+   "to": "06-05",
+   "kind": "special",
+   "text": "Delayed Harvest, NC 107 bridge to the falls 275 yd above the US 23-441 bridge: catch and release, single-hook artificial lures only, Oct 1 to the first Saturday in June."
+  }
+ ],
+ "regs": {
+  "url": "https://www.ncwildlife.gov/trout",
+  "agency": "NC Wildlife",
+  "summary": "Delayed Harvest from the NC 107 bridge to the falls above the US 23-441 bridge (catch and release, single-hook artificials, Oct 1 to the first Saturday in June); hatchery-supported rules above and below."
+ },
+ "notes": [
+  "Two dams feed the river: West Fork water alone raises the river (often still wadeable with care); East Fork water, or both, makes it high.",
+  "Rain matters here too: the river is not purely a tailwater. Watch the Barker’s Creek turbidity reading.",
+  "Duke can change releases without notice; scheduled whitewater releases may add flow."
+ ]
+}

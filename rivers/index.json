@@ -27,6 +27,13 @@
    "state": "GA",
    "tier": "lite",
    "path": "toccoa/"
+  },
+  {
+   "slug": "tuckasegee",
+   "name": "Tuckasegee",
+   "state": "NC",
+   "tier": "lite",
+   "path": "tuckasegee/"
   }
  ]
 }

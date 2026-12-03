@@ -1,10 +1,10 @@
-"""Parser tests for the TVA scraper and the shared schedule writer, against saved real payloads.
+"""Parser tests for the TVA and Duke scrapers and the shared schedule writer, against saved real payloads.
     /usr/bin/python3 -I tests/test_scrapers.py"""
 import sys, json, pathlib, datetime, unittest
 from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import scrape_tva as tva
+import scrape_tva as tva, scrape_duke as duke
 from lib import schedule as S
 FX = ROOT / "tests" / "fixtures"
 ET = ZoneInfo("America/New_York")
@@ -63,6 +63,44 @@ class TVA(unittest.TestCase):
     def test_lake_message(self):
         self.assertIn("spilling 240 cfs", tva.parse_message(json.loads((FX / "tva/lake-messages_WL.json").read_text())))
         self.assertEqual(tva.parse_message(json.loads((FX / "tva/lake-messages_SHDT1.json").read_text())), "")
+
+class Duke(unittest.TestCase):
+    def runs(self): return {r["riverName"]: r["Releases"] for r in json.loads((FX / "duke/duke-active-run.json").read_text())}
+    def test_fixture_west_fork(self):
+        b = duke.parse_river(self.runs()["West Fork"], ET)
+        rel = [x for x in b if x["value"] == 1]
+        self.assertTrue(rel); self.assertEqual(rel[0]["start"], "2026-12-03T10:00Z")
+        for a, c in zip(b, b[1:]): self.assertEqual(a["end"], c["start"])
+    def test_no_flow_day_is_published_zero(self):
+        b = duke.parse_river([{"StartDateTime": "12/05/26 No Flow Release", "EndDateTime": "12/05/26 No Flow Release", "Units": "N/A"}], ET)
+        self.assertEqual(b, [{"start": "2026-12-05T05:00Z", "end": "2026-12-06T05:00Z", "value": 0, "raw": "no release"}])
+    def test_1159_is_midnight(self):
+        b = duke.parse_river([{"StartDateTime": "12/03/2026 05:00:00 PM", "EndDateTime": "12/03/2026 11:59:00 PM", "Units": ""}], ET)
+        self.assertEqual([x for x in b if x["value"]][0]["end"], "2026-12-04T05:00Z")
+    def test_nothing_listed_is_failure(self):
+        with self.assertRaises(ValueError): duke.parse_river([], ET)
+    def test_config_offsets_match_duke_arrivals(self):
+        """Duke's own arrival page vs rivers/tuckasegee.json, at the access points Duke names (within 5 min)."""
+        arr = [a for a in duke.parse_arrivals(json.loads((FX / "duke/duke-flow-arrivals.json").read_text()), ET) if a["basin"] == "Nantahala"]
+        runs = self.runs(); cfg = json.loads((ROOT / "rivers/tuckasegee.json").read_text())
+        starts = {}
+        for fork, name in (("west", "West Fork"), ("east", "East Fork")):
+            for x in duke.parse_river(runs[name], ET):
+                if x["value"]: starts.setdefault(fork, []).append(S.parse_utc(x["start"]))
+        both = sorted(set(starts["west"]) & set(starts["east"]))
+        group = {"West Fork": "west", "East Fork": "east", "Combined": "both"}
+        acc = {"Cullowhee": "lena-davis-river-access", "Webster": "webster-sr-116-bridge"}
+        checked = 0
+        for a in arr:
+            k = group.get(a["group"]); aid = acc.get(a["location"])
+            if not k or not aid: continue
+            t = S.parse_utc(a["arrive"])
+            cand = both if k == "both" else [s for s in starts[k] if s not in both]
+            st = max(s for s in cand if s <= t)
+            off = (t - st).total_seconds() / 3600
+            want = next(x for x in cfg["access"] if x["id"] == aid)["arrive"][k]
+            self.assertLess(abs(off - want) * 60, 5, (a, off, want)); checked += 1
+        self.assertGreaterEqual(checked, 4)
 
 class Writer(unittest.TestCase):
     def test_refuses_empty(self):

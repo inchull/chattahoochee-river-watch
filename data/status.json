@@ -1,4 +1,16 @@
 {
+ "duke-east-fork": {
+  "counts": {
+   "blocks": 7
+  },
+  "lastSuccess": "2026-12-03T22:18Z"
+ },
+ "duke-west-fork": {
+  "counts": {
+   "blocks": 9
+  },
+  "lastSuccess": "2026-12-03T22:18Z"
+ },
  "tva-BRDG1": {
   "counts": {
    "blocks": 5,

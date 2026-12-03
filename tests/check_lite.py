@@ -34,6 +34,16 @@ CASES = [
   ["Copperhill (Ocoee) water temp", "Curtis Switch", "Georgia DNR rules"], ["NaN", "undefined", "Couldn’t"]),
  ("toccoa-missing", "toccoa", dict(miss="data/dams/tva-BRDG1.json"), "America/New_York",
   ["Couldn’t load the Blue Ridge Dam schedule", "Copperhill (Ocoee) flow"], ["NaN", "undefined"]),
+ # Duke's own arrival page for 12/04 (both forks from 5:00 AM): Webster 11:16 AM; Dillsboro 12:54 PM (the launch park
+ # is 0.2 mi below Duke's Dillsboro point, so about 3 min later)
+ ("tuck-webster", "tuckasegee", dict(now=Z("2026-12-04T13:00Z"), ls=acc("tuckasegee", "webster-sr-116-bridge")), "America/New_York",
+  ["11:16 AM Release water at Webster", "Barker’s Creek turbidity", "Delayed Harvest", "W +7 h 41 min"], ["NaN", "undefined"]),
+ ("tuck-dillsboro", "tuckasegee", dict(now=Z("2026-12-04T13:00Z"), ls=acc("tuckasegee", "dillsboro-launch-park")), "America/New_York",
+  ["12:57 PM Release water at Dillsboro launch park"], ["NaN", "undefined"]),
+ ("tuck-west-only-raised", "tuckasegee", dict(now=Z("2026-12-05T18:00Z"), ls=acc("tuckasegee", "webster-sr-116-bridge")), "America/New_York",
+  ["Raised by a West Fork release"], []),
+ ("tuck-one-fork-missing", "tuckasegee", dict(miss="data/dams/duke-east-fork.json"), "America/New_York",
+  ["Couldn’t load the East Fork (Cedar Cliff) schedule", "Release schedule unavailable"], ["NaN", "undefined"]),
 ]
 def render(port, page, q, tz):
     q = {"fx": "lite", **{k: (json.dumps(v) if isinstance(v, dict) else str(v)) for k, v in q.items()}}

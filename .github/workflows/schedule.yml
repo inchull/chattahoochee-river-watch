@@ -39,6 +39,9 @@ jobs:
       - name: TVA dams (South Holston, Wilbur, Blue Ridge)
         run: python3 -I scripts/scrape_tva.py
         continue-on-error: true
+      - name: Duke Energy (Tuckasegee West and East Fork)
+        run: python3 -I scripts/scrape_duke.py
+        continue-on-error: true
       - name: Commit if changed
         if: always()
         run: |

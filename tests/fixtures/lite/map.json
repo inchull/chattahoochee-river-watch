@@ -1,0 +1,14 @@
+{
+ "now": 1796336685242,
+ "files": {
+  "data/dams/duke-east-fork.json": "duke-east-fork.json",
+  "data/dams/duke-tuckasegee-arrivals.json": "duke-tuckasegee-arrivals.json",
+  "data/dams/duke-west-fork.json": "duke-west-fork.json",
+  "data/dams/tva-BRDG1.json": "tva-BRDG1.json",
+  "data/dams/tva-SHDT1.json": "tva-SHDT1.json",
+  "data/dams/tva-WL.json": "tva-WL.json",
+  "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=03486000&parameterCd=00060,00065": "usgs-watauga.json",
+  "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=03559500&parameterCd=00060,00065,00010": "usgs-toccoa.json",
+  "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=03508050,03510577,03513000&parameterCd=00060,00065,00010,63680": "usgs-tuckasegee.json"
+ }
+}

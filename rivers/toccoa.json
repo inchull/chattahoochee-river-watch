@@ -1,0 +1,147 @@
+{
+ "slug": "toccoa",
+ "name": "Toccoa River",
+ "shortName": "Toccoa",
+ "state": "GA",
+ "tier": "lite",
+ "subtitle": "below Blue Ridge Dam, Fannin County, Georgia",
+ "tz": "America/New_York",
+ "tzLabel": "ET",
+ "center": {
+  "lat": 34.93,
+  "lon": -84.33
+ },
+ "units": "mi",
+ "dams": [
+  {
+   "id": "tva-BRDG1",
+   "name": "Blue Ridge Dam",
+   "operator": "TVA",
+   "schedule": {
+    "type": "tva",
+    "location": "BRDG1"
+   },
+   "valueKind": "generators",
+   "releaseThreshold": 1,
+   "observedReleaseCfs": 500,
+   "unitWord": "generator",
+   "fork": "main",
+   "phone": "800-238-2264 (press 4 for release schedules)",
+   "sourceUrl": "https://www.tva.com/environment/lake-levels#BRDG1"
+  }
+ ],
+ "gauges": [
+  {
+   "site": "03559500",
+   "name": "Copperhill (Ocoee)",
+   "mile": 15.3,
+   "params": [
+    "00060",
+    "00065",
+    "00010"
+   ]
+  }
+ ],
+ "access": [
+  {
+   "id": "blue-ridge-dam-canoe-access-tva",
+   "name": "Blue Ridge Dam canoe access (TVA)",
+   "mile": 0.1,
+   "lat": 34.8849,
+   "lon": -84.2817,
+   "verified": true,
+   "type": "wade",
+   "wade": "limited",
+   "arrive": 0.0,
+   "recede": 0.25,
+   "note": "The river rises right away; TVA sounds sirens and flashes lights first.",
+   "source": "https://www.blueridgemountains.com/directory/blue-ridge-dam-canoe-access/"
+  },
+  {
+   "id": "tammen-park",
+   "name": "Tammen Park",
+   "mile": 0.5,
+   "lat": 34.888,
+   "lon": -84.2859,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": 0.17,
+   "recede": 0.25,
+   "note": "About a quarter to half a mile of wadeable water.",
+   "source": "https://www.trouttownoutfitters.com/blog/tva-release-schedule"
+  },
+  {
+   "id": "curtis-switch",
+   "name": "Curtis Switch",
+   "mile": 7.4,
+   "lat": 34.9285,
+   "lon": -84.3383,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": 2.0,
+   "recede": 2.1,
+   "note": "",
+   "source": "https://www.trouttownoutfitters.com/blog/tva-release-schedule"
+  },
+  {
+   "id": "horseshoe-bend-park",
+   "name": "Horseshoe Bend Park",
+   "mile": 12.8,
+   "lat": 34.9698,
+   "lon": -84.3626,
+   "verified": true,
+   "type": "both",
+   "wade": "common",
+   "arrive": 4.0,
+   "recede": 4.42,
+   "note": "Easy wading, about a mile of riffle and run; busy.",
+   "source": "https://www.trouttownoutfitters.com/blog/tva-release-schedule"
+  },
+  {
+   "id": "mccaysville-city-park",
+   "name": "McCaysville City Park",
+   "mile": 14.7,
+   "lat": 34.9861,
+   "lon": -84.3679,
+   "verified": true,
+   "type": "ramp",
+   "wade": "limited",
+   "arrive": 4.33,
+   "recede": 4.75,
+   "note": "Take-out on river left. Arrives about 20 min after Horseshoe Bend.",
+   "source": "https://www.trouttownoutfitters.com/blog/tva-release-schedule"
+  }
+ ],
+ "travel": {
+  "confidence": "local-estimate",
+  "fallH": 1.5,
+  "cautionFrac": 0.15,
+  "summary": "Arrival times are local estimates from fly-shop pages (Trout Town Outfitters, Hulsey Fly Fishing, Fly Fisherman), not measurements. The earliest published time is shown; “back down” uses the slowest.",
+  "sources": [
+   {
+    "name": "Trout Town Outfitters",
+    "url": "https://www.trouttownoutfitters.com/blog/tva-release-schedule"
+   },
+   {
+    "name": "Hulsey Fly Fishing",
+    "url": "https://www.hulseyflyfishing.com/toccoa-river-blue-ridge-georgia"
+   },
+   {
+    "name": "Fly Fisherman",
+    "url": "https://www.flyfisherman.com/editorial/options-georgias-toccoa-river/451620"
+   }
+  ]
+ },
+ "zones": [],
+ "regs": {
+  "url": "https://georgiawildlife.com/fishing/trout",
+  "agency": "Georgia DNR",
+  "summary": "Georgia statewide trout rules, open all year; you need a fishing license and a trout license."
+ },
+ "notes": [
+  "Most banks between the parks are private; wade only at the public access points.",
+  "The only gauge is at Copperhill, below the last access point, so its temperature is the warm end of the river."
+ ]
+}

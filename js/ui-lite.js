@@ -1,0 +1,243 @@
+// Hooch Watch lite page: rendering and controls. Expects RIVER (rivers/<slug>.json) and BASE (path to the site root).
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ZL=RIVER.tzLabel||'';
+const ST_KEY='hw:'+RIVER.slug;
+let ST={access:null,mode:'wade'}, FISH=null, CTX=null, LOADED=null, GAUGES={};
+try{ Object.assign(ST,JSON.parse(localStorage.getItem(ST_KEY)||'{}')); }catch(e){}
+const save=()=>{ try{ localStorage.setItem(ST_KEY,JSON.stringify(ST)); }catch(e){} };
+const ACC=RIVER.access;
+const access=()=>ACC.find(a=>a.id===ST.access)||ACC[0];
+const opName=()=>[...new Set(RIVER.dams.map(d=>d.operator))].join(' / ');
+const li=(c,t)=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`;
+const hrs=h=>{ const m=Math.round(h*60); return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+(m%60)+' min':''}`; };
+const WATER={low:'Low, normal water',falling:'Dropping after a release',raised:'Raised by a West Fork release',rising:'Release water arriving',high:'Release water: high and fast',unknown:'Unknown: no schedule for this time'};
+const scoreCol=s=>s==null?'var(--line)':s>=80?'var(--good)':s>=60?'var(--warn)':'var(--bad)';
+const heatL=sc=>sc==null?'var(--line)':sc>=60?`color-mix(in srgb,var(--good) ${Math.round((sc-60)/40*100)}%,var(--warn))`:`color-mix(in srgb,var(--warn) ${Math.round(sc/60*100)}%,var(--bad))`;
+// "Last checked 12:31 PM" (weekday added when the last check wasn't today), as on the Chattahoochee page
+const lastCheckedL=u=>'Last checked '+(rDayKey(u)===rDayKey(Date.now())?'':rWd(u)+' ')+rT(u)+(ZL?' '+ZL:'');
+const relDesc=e=>{
+  const dam=RIVER.dams.find(d=>d.id===e.dam)||RIVER.dams[0];
+  if(e.fork==='both') return 'both forks';
+  const who=RIVER.dams.length>1?dam.name.split(' (')[0]+' ':'';
+  if(dam.valueKind==='generators'&&e.value) return `${who}${e.value>=2?'2 or more generators':'1 generator'}`;
+  if(e.src==='observed'&&e.peakCfs) return `${who}about ${Math.round(e.peakCfs).toLocaleString()} cfs`;
+  return who+'release';
+};
+
+// ---- Banners: missing or stale schedules, operator messages ----
+function renderBanners(){
+  const out=[];
+  for(const x of LOADED){ const d=x.dam, link=`<a href="${esc(d.sourceUrl)}" target="_blank" rel="noopener">${esc(d.operator)}’s page</a>`;
+    if(x.error) out.push(`<div class="banner bad"><b>Couldn’t load the ${esc(d.name)} schedule</b> (${esc(x.error)}). Release times are unknown, so this page can’t say when water rises. Check ${link} or call <span class="mono">${esc(d.phone)}</span>.</div>`);
+    else { const u=Date.parse(x.data.updated);
+      if(Date.now()-u>STALE_H*HR) out.push(`<div class="banner warn"><b>${esc(d.name)} schedule: ${lastCheckedL(u)}.</b> It may be out of date. Check ${link} or call <span class="mono">${esc(d.phone)}</span> before you go.</div>`);
+      if(x.data.message) out.push(`<div class="banner info"><b>${esc(d.operator)} notice for ${esc(d.name)}:</b> ${esc(x.data.message)}</div>`); } }
+  if(GAUGES&&GAUGES.error) out.push(`<div class="banner warn">Couldn’t reach USGS (${esc(GAUGES.error)}); gauge readings are missing.</div>`);
+  $('banners').innerHTML=out.join(''); $('banners').hidden=!out.length;
+}
+
+// ---- Controls ----
+function controls(){
+  $('acc').innerHTML=ACC.map(a=>`<option value="${a.id}">${esc(a.name)} · mile ${a.mile}</option>`).join('');
+  $('acc').value=access().id;
+  $('acc').addEventListener('change',()=>{ ST.access=$('acc').value; save(); render(); });
+  for(const m of ['wade','boat']) $('m-'+m).addEventListener('click',()=>{ ST.mode=m; save(); render(); });
+  $('day').addEventListener('change',()=>{ pickWhen(); });
+  $('time').addEventListener('change',()=>{ pickWhen(); });
+  $('nowBtn').addEventListener('click',()=>{ FISH=null; render(); });
+  $('refresh').addEventListener('click',()=>loadAll());
+  $('accList').addEventListener('click',e=>{ const r=e.target.closest('tr[data-id]'); if(r&&!e.target.closest('a')){ ST.access=r.dataset.id; save(); $('acc').value=ST.access; render(); window.scrollTo({top:0,behavior:'smooth'}); } });
+  $('best').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(b){ FISH=+b.dataset.t; render(); document.querySelector('.verdict').scrollIntoView({behavior:'smooth'}); } });
+}
+function pickWhen(){
+  const k=$('day').value, v=$('time').value;
+  if(v==='now'){ FISH=null; const n=tzParts(Date.now()); if(k!==rDayKey(Date.now())) FISH=rTime(k,n.h*60+(n.mi>=30?30:0)); }
+  else FISH=rTime(k,+v);
+  if(FISH&&Math.abs(FISH-Date.now())<15*60e3) FISH=null;
+  render();
+}
+function syncWhen(a){
+  const now=Date.now(), k=accessKnown(CTX,a), today=rDayKey(now);
+  const last=k?rDayKey(Math.max(now,k.end-1)):today;
+  if(FISH&&k&&(FISH>=k.end||FISH<k.start)) FISH=null;
+  const cur=FISH||now, days=[]; for(let d=today;d<=last;d=addDays(d,1)) days.push(d);
+  $('day').innerHTML=days.map(d=>`<option value="${d}"${d===rDayKey(cur)?' selected':''}>${d===today?'Today':rDate(rTime(d,12*60))}</option>`).join('');
+  const dk=$('day').value; let html=FISH?'':'<option value="now" selected>Now</option>';
+  for(let m=0;m<1440;m+=30){ const t=rTime(dk,m); if(k&&(t>=k.end||t<k.start-0)) continue; if(dk===today&&t<now-30*60e3) continue;
+    const sel=FISH&&tzParts(FISH).h*60+tzParts(FISH).mi===m&&rDayKey(FISH)===dk; html+=`<option value="${m}"${sel?' selected':''}>${rT(t)}</option>`; }
+  $('time').innerHTML=html;
+  $('nowBtn').setAttribute('aria-pressed',FISH?'false':'true');
+  $('whenNote').textContent=k?`Times are ${RIVER.tzLabel==='ET'?'Eastern':RIVER.tz} time. Pick a time through ${rDate(k.end-1)}; later days unlock when ${opName()} posts the schedule.`:`No schedule loaded, so only the gauges are shown.`;
+}
+
+// ---- Verdict for the chosen access point and time ----
+function renderVerdict(a){
+  const T=FISH||CTX.now, mode=ST.mode, key=rDayKey(T), s=sunOn(key);
+  const r=sessionScore(CTX,a,T,mode), w=waterAt(CTX,a,T), R=[];
+  const sc=$('score'), when=FISH?`${T<Date.now()?'Looking back at':'Projected for'} ${rDate(T)} ${rT(T)} ${ZL}`:'Now';
+  const zs=zonesAt(a,key);
+  for(const z of zs) if(z.kind==='closed'&&z.active) R.push(['b',`<b>${esc(z.name)}.</b> ${esc(z.text)} This spot is at the edge of or inside that reach; fish only outside it.`]);
+  if(r.unknown||w.water==='unknown'){
+    sc.style.borderColor='var(--line)'; sc.innerHTML='--<span>SCORE</span>';
+    $('verdict').textContent=CTX.known?'Schedule not posted yet':'Release schedule unavailable';
+    $('verdictSub').textContent=`${when} at ${a.name}. ${CTX.known?`${opName()} hasn’t published releases that far ahead.`:`Without the dam schedule this page can’t tell when the water rises. Call ${RIVER.dams.map(d=>d.phone).join(' or ')}.`}`;
+  } else if(r.dark){
+    sc.style.borderColor='var(--line)'; sc.innerHTML='--<span>SCORE</span>';
+    $('verdict').textContent='Dark';
+    $('verdictSub').textContent=`${when} at ${a.name}. Sunrise ${rT(s.rise)}, sunset ${rT(s.set)}.`;
+  } else {
+    sc.style.borderColor=scoreCol(r.score); sc.innerHTML=r.score+'<span>SCORE</span>';
+    const verb=mode==='wade'?'wade':'fish from a boat';
+    $('verdict').textContent=r.score>=80?`Good time to ${verb}`:r.score>=60?'Fishable':`Poor time to ${verb}`;
+    $('verdictSub').textContent=`${when} at ${a.name} (mile ${a.mile}). ${WATER[w.water]} here.`;
+  }
+  if(w.water!=='unknown'){
+    const c=w.water==='low'?'g':(w.water==='high'||w.water==='rising')?'b':'w';
+    if(w.w){ const x=w.w, e=x.e, est=RIVER.travel.confidence==='operator'?'':'(local estimate) ';
+      if(w.water==='rising') R.push(['b',`Release water is about to arrive: ${relDesc(e)} from ${rT(e.on)}. Expect it here about ${rT(x.arrive)} ${est}and it can come sooner. Get out of the river.`]);
+      else if(w.water==='high'||w.water==='raised') R.push([c,`${relDesc(e)} ${rT(e.on)}–${e.openEnd?'end not posted':rT(e.off)}. Back down here about ${e.openEnd?'(unknown)':rDT(x.down)} ${est}`.trim()+(w.water==='raised'?' West Fork water alone often stays wadeable with care.':'')]);
+      else R.push([c,`Water still dropping from the ${rH(e.on)} release; it should settle about ${rT(x.settled)}.`]); }
+    else R.push(['g','Low, normal water: no release water here at this time.']);
+    if(mode==='wade'&&r.rise&&w.water!=='rising'&&w.water!=='high') R.push(['b',`Water starts rising here about ${rT(r.rise)}, inside your first ${SESSION_H} h. Be out before then.`]);
+    // Next release to reach this spot after T
+    const nx=CTX.events.map(e=>relWindows(a,e)).filter(x=>x.riseFrom>T).sort((p,q)=>p.riseFrom-q.riseFrom)[0];
+    if(nx) R.push(['w',`Next release: ${relDesc(nx.e)} from ${rDT(nx.e.on)}; water here about ${rDT(nx.arrive)} (watch from ${rT(nx.riseFrom)}).`]);
+    else if(CTX.known) R.push(['g',`No more releases reach here through ${rDate(accessKnown(CTX,a).end-1)} ${rT(accessKnown(CTX,a).end-1)}, as far as ${opName()} has posted.`]);
+  }
+  const tf=sensor(CTX,a,'00010'), tu=sensor(CTX,a,'63680');
+  if(tf){ const f=tf.v*9/5+32; R.push([f>68?'b':f>65||f<45?'w':'g',`Water ${f.toFixed(0)}°F at the ${esc(tf.g.name)} gauge${f>68?': too warm for trout':f>65?': getting warm':f<45?': cold, fish slow and deep':', in the trout range'}.`]); }
+  if(tu){ const b=turbBandL(tu.v); R.push([b.c,`Turbidity ${tu.v} FNU at ${esc(tu.g.name)}: ${b.name.toLowerCase()}${RIVER.turbBands.provisional?' (provisional bands)':''}.`]); }
+  for(const z of zs) if(z.kind!=='closed'&&z.active) R.push(['w',`<b>${esc(z.name)}.</b> ${esc(z.text)}`]);
+  R.push(['w',`Sunrise ${rT(s.rise)}, sunset ${rT(s.set)}.`]);
+  $('reasons').innerHTML=R.map(([c,t])=>li(c,t)).join('');
+  $('m-wade').setAttribute('aria-pressed',String(mode==='wade')); $('m-boat').setAttribute('aria-pressed',String(mode==='boat'));
+}
+
+// ---- Tiles: dam and gauges ----
+function renderTiles(a){
+  const tile=(k,v,u,cls,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}<small> ${u}</small></div><div class="s"><i class="dot ${cls}"></i>${s}</div></div>`;
+  const T=[], now=CTX.now;
+  for(const p of CTX.per){ const d=p.dam;
+    const on=CTX.events.find(e=>(e.dam===d.id||(e.parts||[]).some(x=>x.dam===d.id))&&e.on<=now&&e.off>now);
+    const lo=p.observed&&p.observed.length?p.observed[p.observed.length-1]:null;
+    const nm=d.name.split(' (')[0];
+    if(lo&&now-lo.e<4*HR) T.push(tile(nm,Math.round(lo.cfs).toLocaleString(),'cfs',on?'b':'g',`At ${rH(lo.e)} · ${on?'scheduled on now':'off now'}`));
+    else T.push(tile(nm,p.horizon==null?'?':on?'On':'Off','',p.horizon==null?'w':on?'b':'g',p.horizon==null?'No schedule':on?'Releasing now':'Not releasing'));
+  }
+  const nm={'00060':['Flow','cfs'],'00065':['Stage','ft'],'00010':['Water temp','°F'],'63680':['Turbidity','FNU']};
+  // Flow, temperature and turbidity per gauge; stage only where a gauge has no flow
+  for(const g of RIVER.gauges||[]) for(const p of g.params){ const arr=CTX.gauges[g.site+':'+p]; if(!arr||!arr.length) continue; const l=arr[arr.length-1];
+    if(p==='00065'&&(CTX.gauges[g.site+':00060']||[]).length) continue;
+    let v=l.v, cls='g', s=`${rH(l.t)}`;
+    if(p==='00010'){ v=v*9/5+32; cls=v>68?'b':v>65||v<45?'w':'g'; v=v.toFixed(0); }
+    else if(p==='63680'){ const b=turbBandL(l.v); cls=b.c; s=b.name+' · '+s; }
+    else if(p==='00060') v=Math.round(v).toLocaleString(); else v=(+v).toFixed(2);
+    T.push(tile(`${esc(g.name)} ${nm[p][0].toLowerCase()}`,v,nm[p][1],cls,s)); }
+  $('tiles').innerHTML=T.join('');
+}
+
+// ---- Release timeline at the chosen access point ----
+function renderTimeline(a){
+  const now=CTX.now, T=FISH||now, items=[];
+  const W=CTX.events.map(e=>relWindows(a,e)).filter(x=>x.settled>T-12*HR&&x.e.on<T+36*HR);
+  for(const x of W){ const e=x.e, est=RIVER.travel.confidence==='operator'?'':' (estimate)';
+    const dn=RIVER.dams.length>1?(e.fork==='both'?'Both forks':(RIVER.dams.find(d=>d.id===e.dam)||{name:'Dam'}).name.split(' (')[0]):'Dam';
+    const det=e.fork==='both'?'':relDesc(e).replace(/^\S+ Fork /,''); items.push([e.on,`${dn} starts releasing${det&&det!=='release'?' ('+det+')':''}${e.src==='observed'?' (measured)':''}`]);
+    items.push([x.riseFrom,`Watch for rising water at ${esc(a.name)}`]);
+    items.push([x.arrive,`<b>Release water at ${esc(a.name)}</b>${est}`]);
+    if(!e.openEnd){ items.push([e.off,`${dn} stops`]); items.push([x.down,`Back down at ${esc(a.name)}${est}`]); items.push([x.settled,'Settled, normal low water']); } }
+  items.sort((p,q)=>p[0]-q[0]);
+  $('tlTitle').textContent=`Releases at ${a.name}`;
+  $('timeline').innerHTML=items.length?items.map(([t,txt])=>`<li class="${t<now?'past':Math.abs(t-now)<1.5*HR?'now':''}"><time>${rT(t)}</time><span>${txt} <span class="foot">${rDayKey(t)!==rDayKey(now)?rWd(t):''}</span></span></li>`).join(''):`<li><time>–</time><span>${CTX.known?'No releases in the 12 hours before or 36 hours after this time.':'No schedule loaded.'}</span></li>`;
+  $('tlNote').textContent=a.note||'';
+}
+
+// ---- Best times, per posted day ----
+function renderBest(a){
+  const k=accessKnown(CTX,a); const now=CTX.now, mode=ST.mode;
+  if(!k){ $('best').innerHTML='<p class="status">No schedule loaded, so no best times.</p>'; return; }
+  let days=[]; for(let d=rDayKey(now);rTime(d)<k.end;d=addDays(d,1)) days.push(d);
+  let best=null; const rows=[];
+  for(const d of days){ const {slots,wins}=dayWindowsL(CTX,a,d,mode), today=d===rDayKey(now);
+    for(const s of slots) if(s.score!=null&&s.t+30*60e3>now&&(!best||s.score>best.score)) best=s;
+    const shown=today?wins.filter(w=>w.end>now):wins;
+    const dayRel=CTX.events.filter(e=>rDayKey(e.on)===d).map(e=>`${rH(e.on)}–${e.openEnd?'?':rH(e.off)}${RIVER.dams.length>1?' '+(e.fork==='both'?'both':e.fork==='west'?'West':'East'):''}`);
+    rows.push(`<div class="day"><div class="d">${today?'Today':rWd(rTime(d,12*60))}<small>${rDate(rTime(d,12*60)).replace(/^\w+, /,'')}</small></div><div>
+      <div class="wins">${shown.map(w=>`<span class="win ${w.cls}">${w.cls==='prime'?'★ ':''}${mode==='wade'?'Wade':'Fish'} ${rH(w.start)}–${rH(w.end)}</span>`).join('')||`<span class="win none">No good ${mode==='wade'?'wading':'fishing'} time ${today?'left today':'this day'}</span>`}</div>
+      <div class="strip" aria-hidden="true">${slots.map(s=>`<i style="background:${s.dark||s.unknown?'var(--line)':heatL(s.score)}" class="${now>=s.t&&now<s.t+30*60e3?'s-now':''}"></i>`).join('')}</div>
+      <div class="strip rel" aria-hidden="true">${slots.map(s=>`<i class="${s.release?'s-high':''}"></i>`).join('')}</div>
+      <div class="meta">Releases (dam): <b>${dayRel.length?dayRel.join(', '):'none'}</b></div></div></div>`); }
+  const top=best?`<div class="bestTop"><span class="when">${rDayKey(best.t)===rDayKey(now)?'Today':rWd(best.t)} ${rT(best.t)}</span><span class="sc" style="background:${scoreCol(best.score)}">Score ${best.score}</span><button type="button" data-t="${best.t}">See this time</button></div>`:'<p class="status">No daylight hours left before the posted schedule ends.</p>';
+  $('bestTitle').textContent=`Best time to ${mode==='wade'?'wade':'fish'} at ${a.name}`;
+  $('best').innerHTML=top+`<div class="legend2"><span><i style="background:var(--good)"></i>Good</span><span><i style="background:var(--warn)"></i>So-so</span><span><i style="background:var(--bad)"></i>Poor</span><span><i style="background:var(--river)"></i>Release water here</span></div>`+rows.join('')+
+    `<p class="foot">Each bar is a day in half-hour steps, scored for a ${SESSION_H} h session starting then: water level here${(RIVER.gauges||[]).some(g=>g.params.includes('00010'))?', water temperature':''}${(RIVER.gauges||[]).some(g=>g.params.includes('63680'))?', turbidity':''} and time of day. Grey is dark or not yet posted.</p>`;
+}
+
+// ---- Posted dam schedule ----
+function renderSchedule(){
+  const now=CTX.now, out=[];
+  for(const p of CTX.per){ const d=p.dam;
+    if(p.horizon==null){ out.push(`<p class="status">${esc(d.name)}: <span class="err">no schedule</span>.</p>`); continue; }
+    const blocks=(LOADED.find(x=>x.dam===d).data.blocks||[]).map(b=>({s:isoMs(b.start),e:isoMs(b.end),v:b.value,raw:b.raw})).filter(b=>b.e>now-12*HR);
+    const days=[...new Set(blocks.map(b=>rDayKey(b.s)))];
+    out.push(`<h3 class="sub">${esc(d.name)}</h3>`+days.map(k=>{ const on=blocks.filter(b=>rDayKey(b.s)===k&&b.v>=(d.releaseThreshold??1));
+      return `<div class="day"><div class="d">${k===rDayKey(now)?'Today':rWd(rTime(k,720))}<small>${rDate(rTime(k,720)).replace(/^\w+, /,'')}</small></div><div><ul class="blocks">${on.length?on.map(b=>`<li>${rH(b.s)}–${rH(b.e)}${d.valueKind==='generators'?' · '+esc(b.raw)+' gen':''}</li>`).join(''):`<li class="off">No ${d.valueKind==='generators'?'generation':'release'} scheduled</li>`}</ul></div></div>`; }).join('')+
+      `<p class="foot">${lastCheckedL(Date.parse(LOADED.find(x=>x.dam===d).data.updated))} · posted through ${rDT(p.horizon-1)} ${ZL} · <a href="${esc(d.sourceUrl)}" target="_blank" rel="noopener">${esc(d.operator)} source</a> · <span class="mono">${esc(d.phone)}</span></p>`); }
+  $('sched').innerHTML=out.join('');
+}
+
+// ---- Chart: dam discharge (measured) and gauge flow, 48 h back to 24 h ahead, release blocks shaded ----
+function renderChart(){
+  const now=CTX.now, W=640, H=220, L=44, Rr=12, Tp=12, B=24, w=W-L-Rr, h=H-Tp-B, t0=now-48*HR, t1=now+24*HR, x=t=>L+(t-t0)/(t1-t0)*w;
+  const lines=[];
+  for(const p of CTX.per) if(p.observed&&p.observed.length) lines.push({pts:p.observed.map(o=>({t:o.e,v:o.cfs})),col:'var(--dam)',lab:`${p.dam.name} discharge (TVA, hourly)`});
+  for(const g of RIVER.gauges||[]){ const a=CTX.gauges[g.site+':00060']; if(a&&a.length) lines.push({pts:a,col:lines.length?'var(--river)':'var(--river)',lab:`${g.name} flow (USGS)`,dash:lines.filter(l=>l.col==='var(--river)').length?'4 3':''}); }
+  const vals=lines.flatMap(l=>l.pts.filter(p=>p.t>=t0).map(p=>p.v)), vMax=Math.max(500,...vals)*1.1, y=v=>Tp+h-v/vMax*h;
+  let g='';
+  for(const e of CTX.events){ const a=Math.max(e.on,t0), b=Math.min(e.off,t1); if(b>a) g+=`<rect x="${x(a).toFixed(1)}" y="${Tp}" width="${(x(b)-x(a)).toFixed(1)}" height="${h}" fill="var(--river-soft)"/>`; }
+  const step=vMax>8000?2000:vMax>4000?1000:vMax>1500?500:250;
+  for(let v=0;v<=vMax;v+=step) g+=`<line x1="${L}" x2="${L+w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v>=1000?(v/1000)+'k':v}</text>`;
+  for(let k=rDayKey(t0);rTime(k)<t1;k=addDays(k,1)){ const t=rTime(k); if(t>t0) g+=`<line x1="${x(t)}" x2="${x(t)}" y1="${Tp}" y2="${Tp+h}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${x(t)+3}" y="${H-8}">${rWd(t+HR)}</text>`; }
+  g+=`<line x1="${x(now)}" x2="${x(now)}" y1="${Tp}" y2="${Tp+h}" stroke="var(--ink)" stroke-width="1.2"/><text x="${x(now)-4}" y="${Tp+10}" text-anchor="end" style="fill:var(--ink)">now</text>`;
+  for(const l of lines){ const d=l.pts.filter(p=>p.t>=t0&&p.t<=t1).map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p.v).toFixed(1)).join(''); if(d) g+=`<path d="${d}" fill="none" stroke="${l.col}" stroke-width="2"${l.dash?` stroke-dasharray="${l.dash}"`:''}/>`; }
+  g+=`<text x="${L}" y="${Tp-2}">cfs</text>`;
+  $('chart').innerHTML=g;
+  $('chartLegend').innerHTML=lines.map(l=>`<span><i style="background:${l.col}"></i>${esc(l.lab)}</span>`).join('')+`<span><i style="background:var(--river-soft)"></i>Release at the dam (shaded)</span>`;
+  $('chartPanel').hidden=false;
+}
+
+// ---- Access points ----
+function renderAccess(a){
+  const key=rDayKey(FISH||CTX.now), conf=RIVER.travel.confidence;
+  const arrTxt=x=>{ const v=x.arrive; if(typeof v==='number') return v<0.1?'right away':'+'+hrs(v); return ['west','east','both'].filter(k=>v[k]!=null).map(k=>`${k==='both'?'both':k==='west'?'W':'E'} +${hrs(v[k])}`).join('<br>'); };
+  const TYPE={ramp:'Ramp',wade:'Wade',both:'Ramp + wade'};
+  $('accList').innerHTML=`<thead><tr><th>Access</th><th>Mile</th><th>Water arrives</th></tr></thead><tbody>`+ACC.map(x=>{
+    const zs=zonesAt(x,key).filter(z=>z.active).map(z=>`<span class="badge ${z.kind==='closed'?'closed':'special'}">${esc(z.name)}</span>`).join('');
+    return `<tr data-id="${x.id}" class="${x.id===a.id?'sel':''}"><td><b>${esc(x.name)}</b><br><span class="badge ${x.wade==='common'?'wade-common':x.wade==='limited'?'wade-limited':'wade-not'}">${TYPE[x.type]||x.type}</span>${zs} <a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lon}#map=16/${x.lat}/${x.lon}" target="_blank" rel="noopener">map</a>${x.verified===false?' <span class="approx">location approximate</span>':''}</td><td class="num">${x.mile}</td><td class="num">${arrTxt(x)}</td></tr>`; }).join('')+'</tbody>';
+  $('accNote').innerHTML=`Arrival is hours after the release starts at the dam${RIVER.dams.length>1?' (W = West Fork only, E = East Fork only)':''}. ${esc(RIVER.travel.summary)} Sources: ${RIVER.travel.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(', ')}.${conf==='operator'?'':' <span class="badge est">Local estimate</span>'}`;
+}
+
+function renderFoot(){
+  const d=RIVER.dams;
+  $('foot').innerHTML=`<b>Regulations.</b> ${esc(RIVER.regs.summary)} <a href="${esc(RIVER.regs.url)}" target="_blank" rel="noopener">${esc(RIVER.regs.agency)} rules</a>.<br>`+
+    (RIVER.notes||[]).map(esc).join(' ')+`<br>Release schedules: ${d.map(x=>`<a href="${esc(x.sourceUrl)}" target="_blank" rel="noopener">${esc(x.operator)} (${esc(x.name)})</a>, phone <span class="mono">${esc(x.phone)}</span>`).filter((v,i,s)=>s.indexOf(v)===i).join('; ')}. `+
+    ((RIVER.gauges||[]).length?`Gauges: ${(RIVER.gauges||[]).map(g=>`<a href="https://waterdata.usgs.gov/monitoring-location/${g.site}/" target="_blank" rel="noopener">USGS ${g.site} ${esc(g.name)}</a>`).join(', ')}. `:'No USGS gauge on this water. ')+
+    `Operators can change releases without notice. Check before you go.<br><span id="updated">Updated ${rDT(CTX.now)} ${ZL}</span>`;
+}
+
+function render(){
+  if(!LOADED) return;
+  CTX=buildRiverCtx(RIVER,LOADED,GAUGES,Date.now());
+  const a=access();
+  renderBanners(); syncWhen(a); renderVerdict(a); renderTiles(a); renderTimeline(a); renderBest(a); renderSchedule(); renderChart(); renderAccess(a); renderFoot();
+}
+// The schedule files are small and local: show them first, then add the USGS gauges when they answer
+async function loadAll(){
+  const g=loadGauges(RIVER);
+  LOADED=await Promise.all(RIVER.dams.map(d=>loadDam(d,BASE))); render();
+  if((RIVER.gauges||[]).length){ GAUGES=await g; render(); }
+}
+controls();
+loadAll();
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) loadAll(); });
+setInterval(()=>{ if(!document.hidden) loadAll(); },10*60e3);

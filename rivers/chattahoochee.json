@@ -1,0 +1,812 @@
+{
+ "slug": "chattahoochee",
+ "name": "Chattahoochee River",
+ "tier": "full",
+ "tz": "America/New_York",
+ "subtitle": "Chattahoochee River below Buford Dam",
+ "lat": 33.998,
+ "lon": -84.2,
+ "damName": "Buford Dam",
+ "operator": "USACE Mobile District",
+ "phones": {
+  "corps": "770-945-1466",
+  "corpsAlt": "855-326-3569",
+  "corpsRecording": "(770) 945-1466",
+  "georgiaPower": "404-329-1455"
+ },
+ "nwsPoint": "33.9972,-84.2019",
+ "wadeSuggest": "Settles Bridge, Jones Bridge or Island Ford",
+ "wadeInfoUrl": "https://atlantaflyfishingclub.org/resources/",
+ "refGaugeKm": 29.7,
+ "poolSplitKm": 59,
+ "turbBands": [
+  {
+   "max": 3,
+   "c": "g",
+   "name": "Clear",
+   "fish": "good fishing"
+  },
+  {
+   "max": 6,
+   "c": "w",
+   "name": "Slight stain",
+   "fish": "fishing starts to drop off"
+  },
+  {
+   "max": 10,
+   "c": "w",
+   "name": "Light stain",
+   "fish": "poor fishing"
+  },
+  {
+   "max": 20,
+   "c": "b",
+   "name": "Stained",
+   "fish": "not worth going"
+  },
+  {
+   "max": null,
+   "c": "b",
+   "name": "Muddy",
+   "fish": "not worth going"
+  }
+ ],
+ "sites": {
+  "dam": "02334430",
+  "settles": "02334653",
+  "med": "02335000",
+  "atl": "02336000",
+  "buf": "02334500",
+  "pow": "02335880",
+  "ros": "02335450",
+  "mfd": "02335815"
+ },
+ "rainSites": [
+  "02335000",
+  "02334885",
+  "02335350",
+  "02335700",
+  "02335810",
+  "02335880"
+ ],
+ "timing": {
+  "rise": 5,
+  "peak": 8.2,
+  "dropAfterOff": 7.8,
+  "clearAfterOff": 12.8,
+  "normalAfterOff": 15.2,
+  "settles": 2
+ },
+ "releaseOn": 2000,
+ "releaseOff": 1500,
+ "gauges": [
+  {
+   "site": "02334430",
+   "km": 0.7,
+   "name": "Buford Dam",
+   "pool": "upper"
+  },
+  {
+   "site": "02334500",
+   "km": 4.7,
+   "name": "near GA 20",
+   "pool": "upper"
+  },
+  {
+   "site": "02334653",
+   "km": 13.7,
+   "name": "above McGinnis Ferry",
+   "pool": "upper"
+  },
+  {
+   "site": "02335000",
+   "km": 29.7,
+   "name": "Medlock Bridge",
+   "pool": "upper"
+  },
+  {
+   "site": "02335450",
+   "km": 46,
+   "name": "above Roswell",
+   "pool": "upper"
+  },
+  {
+   "site": "02335815",
+   "km": 59.1,
+   "name": "below Morgan Falls Dam",
+   "pool": "lower"
+  },
+  {
+   "site": "02336000",
+   "km": 75,
+   "name": "Atlanta (Paces Ferry)",
+   "pool": "lower"
+  }
+ ],
+ "months": [
+  [
+   "January",
+   "Coldest water of the year, about 45 to 50°F. Trout hold deep and slow. Midges are the main hatch.",
+   "Fish midday when the water is warmest. Small nymphs (size 18 to 22) under an indicator, or slow-swung streamers."
+  ],
+  [
+   "February",
+   "Still cold. Early Blue-winged Olives on overcast afternoons. Stocking resumes.",
+   "Midges and BWO nymphs, egg patterns. Spinners and small spoons work for stocked rainbows."
+  ],
+  [
+   "March",
+   "Water warming. Caddis and BWOs pick up. Rainbows spawn. Spring rains bring muddy water.",
+   "Caddis pupae, soft hackles, Pheasant Tails. After rain, streamers in the stain."
+  ],
+  [
+   "April",
+   "Strong caddis hatches and heavy stocking. One of the best months.",
+   "Dry-dropper rigs in the evenings. Inline spinners and small crankbaits for spin anglers."
+  ],
+  [
+   "May",
+   "Peak insect activity: caddis, sulphurs, crane flies. Stocking continues.",
+   "Evening dry-fly fishing. Fish low water before the afternoon release reaches you."
+  ],
+  [
+   "June",
+   "Medlock starts warming on long low-water afternoons. Trout move into cold release water.",
+   "Fish early mornings and right as cold release water arrives. Terrestrials along banks."
+  ],
+  [
+   "July",
+   "Warmest month at Medlock. Afternoon water can top 68°F. Trout are stressed.",
+   "Fish dawn only, or upstream nearer the dam where water stays cold. Land fish quickly."
+  ],
+  [
+   "August",
+   "Like July. Thunderstorms spike turbidity and E. coli fast.",
+   "Dawn sessions. Check E. coli after storms. Hoppers and beetles along shady banks."
+  ],
+  [
+   "September",
+   "Water cools late in the month. Fewer people, terrestrials still work.",
+   "Ants, beetles, and small nymphs. Streamers on cloudy days."
+  ],
+  [
+   "October",
+   "Brown trout begin spawning. Water is clear and cooling. Fall color, low crowds.",
+   "Streamers for aggressive pre-spawn browns. Don’t walk through gravel beds where fish are spawning."
+  ],
+  [
+   "November",
+   "Brown trout spawn peaks. Delayed-harvest season opens Nov 1 downstream (Sope Creek to US 41). Clear, cool water.",
+   "Egg patterns and streamers. Avoid fishing to fish sitting on redds. Midges on calm afternoons."
+  ],
+  [
+   "December",
+   "Water near 50°F and steady from the dam. Midges dominate. Post-spawn browns are hungry.",
+   "Small midge nymphs, egg patterns, and slow streamers. Fish midday warmth."
+  ]
+ ],
+ "relEffect": {
+  "caution": 4.5,
+  "high": 5,
+  "wadeAfterOff": 12,
+  "settleAfterOff": 15,
+  "mwRelease": 20
+ },
+ "profile": [
+  {
+   "km": 0.7,
+   "rise": 0,
+   "peak": 0.5,
+   "wade": 0,
+   "settle": 0.25,
+   "ft": 3.6
+  },
+  {
+   "km": 4.7,
+   "rise": 0.5,
+   "peak": 2,
+   "wade": 2.8,
+   "settle": 3.8,
+   "ft": 6
+  },
+  {
+   "km": 13.7,
+   "rise": 2,
+   "peak": 3.8,
+   "wade": 6.8,
+   "settle": 8,
+   "ft": 4.8
+  },
+  {
+   "km": 29.7,
+   "rise": 5,
+   "peak": 8.2,
+   "wade": 11.8,
+   "settle": 15,
+   "ft": 2.1
+  },
+  {
+   "km": 46,
+   "rise": 9.2,
+   "peak": 12,
+   "wade": 13.9,
+   "settle": 17,
+   "ft": 0.9
+  },
+  {
+   "km": 58.3,
+   "rise": 12.4,
+   "peak": 14.9,
+   "wade": 15.5,
+   "settle": 18.5,
+   "ft": 0.7
+  },
+  {
+   "km": 59.1,
+   "rise": 16.5,
+   "peak": 19.8,
+   "wade": 17.1,
+   "settle": 17.8,
+   "ft": 0.8
+  },
+  {
+   "km": 75,
+   "rise": 17.5,
+   "peak": 24,
+   "wade": 23.6,
+   "settle": 25.5,
+   "ft": 1
+  }
+ ],
+ "relFit": [
+  {
+   "d": 1.5,
+   "ft": 1.1,
+   "wade": 10,
+   "settle": 13.8,
+   "fnu": 1.7,
+   "clear": 10.5,
+   "fnuF": 5,
+   "clearF": 16.5
+  },
+  {
+   "d": 2.5,
+   "ft": 1.8,
+   "wade": 11.8,
+   "settle": 15.2,
+   "fnu": 5.3,
+   "clear": 12.1,
+   "fnuF": 7.8,
+   "clearF": 15.5
+  },
+  {
+   "d": 3.5,
+   "ft": 3,
+   "wade": 12.9,
+   "settle": 16.1,
+   "fnu": 7.8,
+   "clear": 10.6,
+   "fnuF": 12.1,
+   "clearF": 13.5
+  },
+  {
+   "d": 5,
+   "ft": 3.7,
+   "wade": 13,
+   "settle": 15.8,
+   "fnu": 9.1,
+   "clear": 8.4,
+   "fnuF": 15.3,
+   "clearF": 12.5
+  },
+  {
+   "d": 8,
+   "ft": 5.8,
+   "wade": 13.5,
+   "settle": 16,
+   "fnu": 9.1,
+   "clear": 8.4,
+   "fnuF": 15.3,
+   "clearF": 12.5
+  }
+ ],
+ "turbSeason": [
+  0.7,
+  0.7,
+  1,
+  1,
+  1,
+  1.2,
+  1.2,
+  1.2,
+  1,
+  1,
+  1,
+  0.7
+ ],
+ "launches": [
+  {
+   "id": "dam",
+   "name": "Buford Dam / Bowmans Island",
+   "km": 0.7,
+   "ramp": "trailer",
+   "pool": "upper",
+   "note": "Ramp below the dam, also called the Bowmans Island ramp. PFD required from the dam to GA 20.",
+   "wade": "common",
+   "wadeNote": "Good wading on both sides. Life jacket required from the dam to GA 20."
+  },
+  {
+   "id": "settles",
+   "name": "Settles Bridge",
+   "km": 9.6,
+   "ramp": "hand",
+   "pool": "upper",
+   "note": "Hand-launch only: carry about 0.1 mi from the lot. No trailers.",
+   "wade": "common",
+   "wadeNote": "Great wading; the GA 20 to Settles stretch is often called the best wading on the tailwater."
+  },
+  {
+   "id": "mcginnis",
+   "name": "McGinnis Ferry",
+   "km": 16,
+   "ramp": "trailer",
+   "pool": "upper",
+   "note": "NPS ramp for boats and canoes.",
+   "wade": "not",
+   "wadeNote": "County fencing blocks wading access upstream of the ramp."
+  },
+  {
+   "id": "rogers",
+   "name": "Rogers Bridge",
+   "km": 20,
+   "ramp": "hand",
+   "pool": "upper",
+   "note": "Hand-launch only, no motors. NPS lists it as temporarily closed; check before going.",
+   "wade": null,
+   "wadeNote": "No wading information found."
+  },
+  {
+   "id": "abbotts",
+   "name": "Abbotts Bridge",
+   "km": 23.3,
+   "ramp": "trailer",
+   "pool": "upper",
+   "note": "NPS ramp for boats and canoes.",
+   "wade": "limited",
+   "wadeNote": "Limited wading."
+  },
+  {
+   "id": "medlock",
+   "name": "Medlock Bridge",
+   "km": 29.7,
+   "ramp": "trailer",
+   "pool": "upper",
+   "note": "NPS ramp for boats and canoes. Lower end of the artificial-lures-only stretch.",
+   "wade": "not",
+   "wadeNote": "Wooded ramp; not described as a wading spot."
+  },
+  {
+   "id": "jones",
+   "name": "Jones Bridge",
+   "km": 34.5,
+   "ramp": "trailer",
+   "pool": "upper",
+   "note": "NPS ramp for boats and canoes.",
+   "wade": "common",
+   "wadeNote": "Extensive wading over shallow shoals."
+  },
+  {
+   "id": "garrard",
+   "name": "Garrard Landing (Holcomb Br.)",
+   "km": 39.3,
+   "ramp": "hand",
+   "pool": "upper",
+   "note": "Across from the Holcomb Bridge unit. Canoe only; the driveway is closed to vehicles, so carry in.",
+   "wade": null,
+   "wadeNote": "No wading information found."
+  },
+  {
+   "id": "islandford",
+   "name": "Island Ford",
+   "km": 47.3,
+   "ramp": "hand",
+   "pool": "upper",
+   "note": "Park HQ. Canoe-only launch.",
+   "wade": "common",
+   "wadeNote": "Extensive wading over shoals."
+  },
+  {
+   "id": "azalea",
+   "name": "Azalea Park (Roswell)",
+   "km": 52.4,
+   "ramp": "check",
+   "pool": "upper",
+   "note": "City of Roswell park with river access; launch type not confirmed.",
+   "wade": "limited",
+   "wadeNote": "Some wading near GA 9 / Azalea Dr."
+  },
+  {
+   "id": "overlook",
+   "name": "Overlook Park (Morgan Falls)",
+   "km": 58.6,
+   "ramp": "check",
+   "pool": "upper",
+   "note": "On Bull Sluice Lake above Morgan Falls Dam; slow lake water. Launch type not confirmed.",
+   "wade": "not",
+   "wadeNote": "Lake water above Morgan Falls Dam: slow and deep."
+  },
+  {
+   "id": "mfpark",
+   "name": "Morgan Falls Park (below dam)",
+   "km": 59.4,
+   "ramp": "check",
+   "pool": "lower",
+   "note": "First access below Morgan Falls Dam. Georgia Power releases: 404-329-1455. Launch type not confirmed.",
+   "wade": "common",
+   "wadeNote": "Good wading below the dam."
+  },
+  {
+   "id": "johnsonferry",
+   "name": "Johnson Ferry North",
+   "km": 62.6,
+   "ramp": "trailer",
+   "pool": "lower",
+   "note": "NPS ramp for boats and canoes. Delayed-harvest water starts at Sope Creek, about 2 mi down.",
+   "wade": "not",
+   "wadeNote": "Listed as no wading."
+  },
+  {
+   "id": "powers",
+   "name": "Powers Island (Cochran Shoals)",
+   "km": 69,
+   "ramp": "hand",
+   "pool": "lower",
+   "note": "Canoe-only launch, in the delayed-harvest section.",
+   "wade": "limited",
+   "wadeNote": "Main delayed-harvest access, named for its shoals; no detailed wading info found."
+  },
+  {
+   "id": "palisades",
+   "name": "Palisades (Whitewater Cr. / Akers Mill)",
+   "km": 71.3,
+   "ramp": "hand",
+   "pool": "lower",
+   "note": "Canoe-only launches on both banks, in the delayed-harvest section.",
+   "wade": "common",
+   "wadeNote": "Extensive wading in the delayed-harvest section."
+  },
+  {
+   "id": "pacesmill",
+   "name": "Paces Mill (US 41)",
+   "km": 73,
+   "ramp": "trailer",
+   "pool": "lower",
+   "note": "NPS ramp for boats and canoes. Lower end of the delayed-harvest section.",
+   "wade": "common",
+   "wadeNote": "Extensive wading in the delayed-harvest section. Check park status in season."
+  }
+ ],
+ "short": {
+  "dam": "Buford Dam",
+  "settles": "Settles Br.",
+  "mcginnis": "McGinnis Fy.",
+  "rogers": "Rogers Br.",
+  "abbotts": "Abbotts Br.",
+  "medlock": "Medlock Br.",
+  "jones": "Jones Br.",
+  "garrard": "Garrard Ldg.",
+  "islandford": "Island Ford",
+  "azalea": "Azalea Park",
+  "overlook": "Overlook Pk.",
+  "mfpark": "Morgan Falls Pk.",
+  "johnsonferry": "Johnson Ferry",
+  "powers": "Powers Is.",
+  "palisades": "Palisades",
+  "pacesmill": "Paces Mill"
+ },
+ "delayedHarvest": {
+  "from": 66.2,
+  "to": 73,
+  "label": "Sope Creek to US 41 (Paces Mill), Nov 1–May 14"
+ },
+ "driftKmh": {
+  "low": 1.6,
+  "falling": 2,
+  "caution": 2.4,
+  "high": 2.9
+ },
+ "driftStretch": {
+  "breaks": [
+   16,
+   47.3,
+   58.7
+  ],
+  "factors": [
+   1.47,
+   1,
+   0.8,
+   1.25
+  ]
+ },
+ "motorKmh": {
+  "prop": {
+   "low": 4.3,
+   "falling": 3.8,
+   "caution": 3.4,
+   "high": 2.9
+  },
+  "jet": {
+   "low": 32,
+   "falling": 30,
+   "caution": 26,
+   "high": 24
+  }
+ },
+ "rainIn": [
+  0.35,
+  0.75,
+  1.5,
+  3
+ ],
+ "turbGauges": [
+  {
+   "site": "02334500",
+   "name": "Buford (GA 20)",
+   "km": 5,
+   "pool": "upper",
+   "add": [
+    3.3,
+    9.1,
+    35,
+    218
+   ],
+   "lag": [
+    11,
+    10,
+    13,
+    19
+   ],
+   "hl": [
+    2.2,
+    3.4,
+    3,
+    6.3
+   ]
+  },
+  {
+   "site": "02335000",
+   "name": "Medlock",
+   "km": 29.7,
+   "pool": "upper",
+   "add": [
+    8.8,
+    18.3,
+    52,
+    122
+   ],
+   "lag": [
+    17,
+    20,
+    29,
+    30
+   ],
+   "hl": [
+    2.8,
+    3.4,
+    7.4,
+    11.4
+   ]
+  },
+  {
+   "site": "02335880",
+   "name": "Powers Ferry",
+   "km": 68.5,
+   "pool": "lower",
+   "add": [
+    9.5,
+    34,
+    99,
+    126
+   ],
+   "lag": [
+    13,
+    12,
+    17,
+    19
+   ],
+   "hl": [
+    3.4,
+    8.1,
+    10.3,
+    20
+   ]
+  },
+  {
+   "site": "02336000",
+   "name": "Atlanta (Paces Mill)",
+   "km": 74,
+   "pool": "lower",
+   "add": [
+    7.1,
+    21,
+    51,
+    106
+   ],
+   "lag": [
+    14,
+    13,
+    20,
+    38
+   ],
+   "hl": [
+    4.1,
+    7.6,
+    10.7,
+    14.9
+   ]
+  }
+ ],
+ "qGauges": [
+  {
+   "site": "02334430",
+   "km": 0.7,
+   "pool": "upper",
+   "k": [
+    1
+   ]
+  },
+  {
+   "site": "02334653",
+   "km": 13.7,
+   "pool": "upper",
+   "k": [
+    0,
+    0.01,
+    0.43,
+    0.379,
+    0.016,
+    0.176,
+    0.018,
+    0.081,
+    0,
+    0.041,
+    0,
+    0.019,
+    0,
+    0.015,
+    0.002,
+    0.012,
+    0.005,
+    0.011,
+    0.006,
+    0.012,
+    0.006,
+    0.01,
+    0.009,
+    0.003,
+    0.014,
+    0.001,
+    0.001,
+    0.001,
+    0.003,
+    0.009,
+    0,
+    0.005,
+    0.001,
+    0.004,
+    0.003,
+    0.005,
+    0,
+    0.002,
+    0,
+    0.001
+   ]
+  },
+  {
+   "site": "02335000",
+   "km": 29.7,
+   "pool": "upper",
+   "k": [
+    0.001,
+    0.002,
+    0.003,
+    0.01,
+    0.045,
+    0.119,
+    0.152,
+    0.141,
+    0.127,
+    0.107,
+    0.088,
+    0.071,
+    0.057,
+    0.045,
+    0.035,
+    0.028,
+    0.022,
+    0.016,
+    0.012,
+    0.009,
+    0.007,
+    0.005,
+    0.005,
+    0.004,
+    0.004,
+    0.003,
+    0,
+    0,
+    0.002,
+    0.003,
+    0.001,
+    0,
+    0.001,
+    0.001,
+    0,
+    0,
+    0,
+    0.002,
+    0.001,
+    0.001
+   ]
+  },
+  {
+   "site": "02335450",
+   "km": 46,
+   "pool": "upper",
+   "k": [
+    0.002,
+    0.001,
+    0.002,
+    0.002,
+    0.003,
+    0.004,
+    0.011,
+    0.026,
+    0.057,
+    0.093,
+    0.109,
+    0.109,
+    0.101,
+    0.09,
+    0.078,
+    0.066,
+    0.056,
+    0.047,
+    0.04,
+    0.032,
+    0.026,
+    0.021,
+    0.017,
+    0.014,
+    0.011,
+    0.009,
+    0.008,
+    0.008,
+    0.006,
+    0.002,
+    0.001,
+    0.001,
+    0.001,
+    0.001
+   ]
+  },
+  {
+   "site": "02335815",
+   "km": 59.1,
+   "pool": "lower"
+  },
+  {
+   "site": "02336000",
+   "km": 75,
+   "pool": "lower"
+  }
+ ],
+ "mwCfs": {
+  "a": 1320,
+  "b": 72.6
+ },
+ "map": {
+  "upperEndKm": 58.3,
+  "lowerStartKm": 59.4
+ }
+}

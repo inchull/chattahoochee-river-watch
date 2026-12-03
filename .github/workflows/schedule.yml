@@ -1,10 +1,25 @@
 name: Refresh dam schedules
+# Triggers:
+# - schedule: GitHub's cron is a backstop only; it has skipped 6-20 hours at a time.
+# - workflow_dispatch: the main trigger once an outside timer is set up. To set it up (user step,
+#   no account or token is created by this repo):
+#     1. GitHub > Settings > Developer settings > Fine-grained tokens: a token for this repository only,
+#        permission "Actions: Read and write". Nothing else.
+#     2. At the timer service (e.g. cron-job.org), every 30-60 minutes:
+#          POST https://api.github.com/repos/inchull/chattahoochee-river-watch/actions/workflows/schedule.yml/dispatches
+#          Headers: Authorization: Bearer <token>, Accept: application/vnd.github+json
+#          Body:    {"ref":"main"}
+#     3. Check the Actions tab shows "workflow_dispatch" runs on that cadence.
 on:
   schedule:
     - cron: "17 * * * *"   # hourly; the Corps posts new days at irregular times
   workflow_dispatch:
 permissions:
   contents: write
+# Overlapping runs (timer + cron) must not race on push
+concurrency:
+  group: refresh-dam-schedules
+  cancel-in-progress: false
 jobs:
   scrape:
     runs-on: ubuntu-latest

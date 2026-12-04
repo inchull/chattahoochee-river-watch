@@ -47,6 +47,10 @@ function controls(){
   $('nowBtn').addEventListener('click',()=>{ FISH=null; render(); });
   $('refresh').addEventListener('click',()=>loadAll());
   $('accList').addEventListener('click',e=>{ const r=e.target.closest('tr[data-id]'); if(r&&!e.target.closest('a')){ ST.access=r.dataset.id; save(); $('acc').value=ST.access; render(); window.scrollTo({top:0,behavior:'smooth'}); } });
+  $('rmap').addEventListener('click',e=>{ mapPick(e); });
+  $('rmap').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&mapPick(e)) e.preventDefault(); });
+  $('rmap').addEventListener('pointerdown',mapHover); $('rmap').addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') mapHover(e); });
+  let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(CTX) renderMap(access()); },150); });
   $('best').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(b){ FISH=+b.dataset.t; render(); document.querySelector('.verdict').scrollIntoView({behavior:'smooth'}); } });
 }
 function pickWhen(){
@@ -152,6 +156,115 @@ function renderTimeline(a){
   $('tlNote').textContent=a.note||'';
 }
 
+// ---- River map: water state by river mile (dam at top) and time of day, for one day ----
+const MAPFILL={high:'var(--river)',rising:'color-mix(in srgb,var(--river) 45%,var(--panel))',falling:'color-mix(in srgb,var(--river) 45%,var(--panel))',
+  raised:'color-mix(in srgb,var(--river) 72%,var(--panel))',uncertain:'url(#mUnc)',unknown:'url(#mUnk)'};
+const MAPSAY={...WATER,uncertain:'Release water may be here: sources disagree on timing',unknown:'Not posted yet: no schedule for this time'};
+const shortName=a=>a.short||a.name.replace(/\s*\([^)]*\)/g,'').split(/ \/ |, /)[0].trim();
+let MAPL=null, _mc=null;
+const zoneOn=(z,key)=>zonesAt({mile:(z.fromMile+z.toMile)/2},key).some(x=>x.name===z.name&&x.fromMile===z.fromMile&&x.toMile===z.toMile&&x.active);
+function textW(s,font){ _mc=_mc||document.createElement('canvas').getContext('2d'); _mc.font=font; return _mc.measureText(s).width; }
+// The day the map shows: the Fish at day, or tomorrow once today's light is gone
+function mapDayKey(){
+  const now=CTX.now; if(FISH) return rDayKey(FISH);
+  let k=rDayKey(now); const kn=CTX.known; if(now>+sunOn(k).set+30*60e3&&kn&&rTime(addDays(k,1))<kn.end) k=addDays(k,1); return k;
+}
+function renderMap(a){
+  const svg=$('rmap'), now=CTX.now, key=mapDayKey(), sunT=sunOn(key), today=rDayKey(now);
+  const isToday=key===today, mode=ST.mode;
+  const W=Math.round(Math.max(300,Math.min(680,svg.parentElement.clientWidth||640)));
+  const FONT='11px Inter, system-ui, sans-serif', FONTB='600 11px Inter, system-ui, sans-serif';
+  const lo=+sunT.rise-30*60e3, hi=+sunT.set+30*60e3, step=STEP15, t0=Math.floor(lo/step)*step, cols=Math.ceil((hi-t0)/step), t1=t0+cols*step;
+  const lit=t=>Math.max(lo,Math.min(hi-60e3,t)); // score the part-lit first and last columns as fishing light
+  const forks=(RIVER.map||{}).forks||[], conf=(RIVER.map||{}).confluence||'Confluence';
+  // Left label column: wide enough for the longest short name, at most 40% of the width
+  const labs=ACC.map(x=>({x,s:shortName(x)})), maxL=Math.round(W*0.4);
+  const L=Math.min(maxL,Math.ceil(Math.max(...labs.map(l=>textW(l.s,FONTB)),...forks.map(f=>textW(f.name,FONTB)),textW(conf,FONTB)))+14);
+  const fit=s=>{ if(textW(s,FONTB)<=L-12) return s; while(s.length>3&&textW(s+'…',FONTB)>L-12) s=s.slice(0,-1); return s.trimEnd()+'…'; };
+  const R=6, T=20, B=22, w=W-L-R, X=t=>L+(t-t0)/(t1-t0)*w, cw=w/cols;
+  // Bands: one per fork above the confluence (Tuckasegee), then the main stem from the dam (or confluence) down
+  const bandH=40, gapF=10, gapM=forks.length?24:0, hMain=Math.max(300,Math.min(440,Math.round(W*1.05)));
+  const m1=Math.max(...ACC.map(x=>x.mile)), bands=[]; let y=T;
+  for(const f of forks){ const rows=5, fctx=forkCtx(CTX,f.fork); bands.push({kind:'fork',f,y,h:bandH,rows,pt:r=>forkPoint(f.fork,(r+0.5)/rows),ctx:fctx}); y+=bandH+gapF; }
+  if(forks.length) y+=gapM-gapF;
+  const rowsM=Math.max(24,Math.round(hMain/7)), main={kind:'main',y,h:hMain,rows:rowsM,pt:r=>pointAtMile((r+0.5)/rowsM*m1),ctx:CTX}; bands.push(main);
+  const Ym=mi=>main.y+mi/m1*main.h, Hh=main.y+main.h+B;
+  let g=`<defs><pattern id="mUnc" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="color-mix(in srgb,var(--river) 22%,var(--panel))"/><rect width="2.2" height="6" fill="var(--river)" opacity=".75"/></pattern>`+
+    `<pattern id="mUnk" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--line)"/><rect width="1.4" height="6" fill="var(--muted)" opacity=".45"/></pattern></defs>`;
+  const cells=[], seen=new Set();
+  for(const b of bands){ const rh=b.h/b.rows; g+=`<g data-band="${b.kind==='fork'?b.f.fork:'main'}">`;
+    for(let r=0;r<b.rows;r++){ const pt=b.pt(r), ry=b.y+r*rh, row=[]; let run=null;
+      for(let c=0;c<cols;c++){ const t=t0+(c+0.5)*step, st=mapWater(b.ctx,pt,t);
+        let fill=MAPFILL[st], q=null; if(st==='low'){ let ps=pointScore(b.ctx,pt,t,mode); if(ps.dark){ ps=pointScore(b.ctx,pt,lit(t),mode); if(ps.w.water!=='low') ps={q:QBASE[mode].low}; } q=ps.q; fill=heatL(q); }
+        row.push({st,q}); seen.add(st);
+        if(run&&run.fill===fill) run.n++; else { if(run) g+=mrect(run); run={c,n:1,fill,st,y:ry,h:rh}; } }
+      if(run) g+=mrect(run); cells.push({b,r,y:ry,h:rh,pt,row}); }
+    g+='</g>'; }
+  function mrect(u){ return `<rect x="${(L+u.c*cw).toFixed(1)}" y="${u.y.toFixed(1)}" width="${(u.n*cw+0.4).toFixed(1)}" height="${(u.h+0.4).toFixed(1)}" fill="${u.fill}" data-s="${u.st}"/>`; }
+  // Fork bands: name at the top-left, "→ confluence" underneath; a bar for the confluence above the main stem
+  for(const b of bands.filter(b=>b.kind==='fork')){
+    g+=`<text x="${L-7}" y="${b.y+11}" text-anchor="end" class="ramp">${esc(b.f.name)}</text><text x="${L-7}" y="${b.y+24}" text-anchor="end">from ${esc(b.f.from)}</text>`;
+    }
+  // Top of the main stem: the dam, or the confluence on a two-fork river
+  const topName=forks.length?conf:(RIVER.dams[0].name);
+  let heads=`<text x="${L}" y="${main.y-6}" class="ramp maphead">▼ ${esc(topName)}${forks.length?' (mile 0)':''}</text>`;
+  if(forks.length) heads+=`<text x="${L}" y="${T-7}" class="ramp maphead">▼ Forks above the confluence</text>`;
+  // Zones in force that day: a strip on the right edge
+  for(const z of (RIVER.zones||[])){ if(!zoneOn(z,key)) continue;
+    const y1=Ym(z.fromMile), y2=Math.max(Ym(z.toMile),y1+3); g+=`<rect x="${L+w-5}" y="${y1.toFixed(1)}" width="5" height="${(y2-y1).toFixed(1)}" fill="${z.kind==='closed'?'var(--bad)':'#f2c14e'}"/>`; }
+  // Access points: a line across at their mile and a label on the left, spread apart where they crowd
+  const ys=ACC.map(x=>Ym(x.mile)), ly=ys.map(v=>v+4), minGap=12.5;
+  for(let i=1;i<ly.length;i++) ly[i]=Math.max(ly[i],ly[i-1]+minGap);
+  for(let i=ly.length-1;i>=0;i--){ const cap=i===ly.length-1?Hh-B+2:ly[i+1]-minGap; if(ly[i]>cap) ly[i]=cap; }
+  ACC.forEach((x,i)=>{ const on=x.id===a.id, yy=ys[i];
+    g+=`<line x1="${L-3}" x2="${L+w}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="var(--ink)" stroke-width="${on?1.6:0.6}" opacity="${on?0.9:0.35}"/>`;
+    if(Math.abs(ly[i]-4-yy)>1.5) g+=`<path d="M${L-5} ${(ly[i]-4).toFixed(1)}L${L-3} ${yy.toFixed(1)}" stroke="var(--muted)" stroke-width=".8" fill="none"/>`;
+    g+=`<g class="maplab" data-id="${x.id}" role="button" tabindex="0" aria-label="Pick ${esc(x.name)}"><rect x="0" y="${(ly[i]-11).toFixed(1)}" width="${L-4}" height="${minGap}" fill="transparent"/><text x="${L-7}" y="${ly[i].toFixed(1)}" text-anchor="end" class="${on?'ramp':''}">${esc(fit(labs[i].s))}</text></g>`; });
+  // Hours across the bottom (river's zone), labels every 2 h on narrow maps
+  const every=w/((t1-t0)/HR)<34?2:1;
+  for(let h=0;h<=24;h++){ const t=rTime(key,h*60); if(t<=t0||t>=t1) continue; const x=X(t);
+    g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${main.y+main.h}" y2="${main.y+main.h+4}" stroke="var(--muted)"/>`;
+    if(h%every===0) g+=`<text x="${x.toFixed(1)}" y="${Hh-6}" text-anchor="middle">${rH(t)}</text>`; }
+  if(isToday&&now>t0&&now<t1){ const x=X(now).toFixed(1);
+    g+=`<line class="mapNow" data-t="${rT(now)}" x1="${x}" x2="${x}" y1="${T}" y2="${main.y+main.h}" stroke="var(--ink)" stroke-width="1.5"/><text x="${+x+3}" y="${main.y+main.h-4}" style="fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:3px">now</text>`; }
+  g+=heads;
+  g+=`<rect class="mapSel" width="${cw}" height="1" fill="none" stroke="var(--ink)" stroke-width="1.5" style="display:none"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`); svg.setAttribute('height',Hh); svg.setAttribute('data-day',key); svg.innerHTML=g;
+  MAPL={cells,cols,t0,step,L,w,W,Hh,cw,key};
+  // Title, caption, legend
+  const dayTxt=isToday?'today':key===addDays(today,1)?'tomorrow':rDate(rTime(key,720));
+  $('mapTitle').textContent=`Release water on the river ${dayTxt}`;
+  const est=RIVER.travel.confidence==='operator'?`Timing is an estimate from ${opName()}’s published arrival table, interpolated by mile between its points, not measured.`:'Timing is a local estimate from published fly-shop and club tables, interpolated by mile between access points, not measured. Water can arrive sooner.';
+  $('mapCap').innerHTML=`Each row is a spot on the river, dam at the top; each column is 15 minutes, ${esc(rDate(rTime(key,720)))}, ${rT(lo)} to ${rT(hi)} ${ZL} (30 minutes either side of sunrise and sunset). ${est}${forks.length?' Above the confluence each fork carries only its own dam’s water.':''} Tap a name to pick that access point; tap the map for details.`;
+  const sw=(f,t,cls='')=>`<span><i class="${cls}" style="${f?'background:'+f:''}"></i>${t}</span>`;
+  const leg=[sw('var(--good)','Low water, good'),sw('var(--warn)','So-so'),sw('var(--bad)','Poor'),sw('var(--river)','Release water: high'),sw(MAPFILL.rising,'Rising or falling')];
+  if(seen.has('raised')||RIVER.dams.some(d=>d.raisedOnly)) leg.push(sw(MAPFILL.raised,'Raised (West Fork only)'));
+  if(hasLate) leg.push(sw('','Maybe release water: sources disagree','m-unc'));
+  leg.push(sw('','Not posted yet','m-unk'));
+  for(const z of (RIVER.zones||[])) if(zoneOn(z,key)&&!leg.some(l=>l.includes('>'+esc(z.name)+'<'))) leg.push(sw(z.kind==='closed'?'var(--bad)':'#f2c14e',esc(z.name),'m-zone'));
+  $('mapLegend').innerHTML=leg.join('');
+  const rg=RIVER.travel.range;
+  $('mapNote').innerHTML=rg?`<b>Why the striped band:</b> sources disagree on travel time here. It runs from the earliest published arrival (${rg.early.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(', ')}) to the latest (<a href="${esc(rg.late.url)}" target="_blank" rel="noopener">${esc(rg.late.name)}</a>), and the same on the way down. Plan for the earliest.`:'';
+  $('mapNote').hidden=!rg; $('mapRead').hidden=true;
+}
+function mapHover(ev){
+  const M=MAPL; if(!M) return; const svg=$('rmap'), box=svg.getBoundingClientRect();
+  if(ev.target.closest&&ev.target.closest('.maplab')) return;
+  const vx=(ev.clientX-box.left)/box.width*M.W, vy=(ev.clientY-box.top)/box.height*M.Hh;
+  if(vx<M.L||vx>M.L+M.w) return;
+  const cell=M.cells.find(c=>vy>=c.y&&vy<c.y+c.h); if(!cell) return;
+  const c=Math.min(M.cols-1,Math.floor((vx-M.L)/M.cw)), v=cell.row[c], t=M.t0+c*M.step;
+  const sel=svg.querySelector('.mapSel'); sel.setAttribute('x',M.L+c*M.cw); sel.setAttribute('y',cell.y); sel.setAttribute('height',cell.h); sel.style.display='';
+  let where;
+  if(cell.b.kind==='fork') where=`${esc(cell.b.f.name)}, above the confluence`;
+  else { const m=cell.pt.mile, near=ACC.reduce((p,q)=>Math.abs(q.mile-m)<Math.abs(p.mile-m)?q:p), d=Math.abs(near.mile-m);
+    where=d<0.3?`at ${esc(near.name)}`:`mile ${m.toFixed(1)}, ${d.toFixed(1)} mi ${m>near.mile?'below':'above'} ${esc(near.name)}`; }
+  $('mapRead').innerHTML=`<div class="t">${rT(t)}–${rT(t+M.step)} ${ZL}, ${where}</div><div>${MAPSAY[v.st]||v.st}${v.q!=null?` · ${ST.mode==='wade'?'wading':'boat'} score <b>${v.q}</b>`:''}</div>`;
+  $('mapRead').hidden=false;
+}
+function mapPick(ev){ const g=ev.target.closest&&ev.target.closest('.maplab'); if(!g) return false;
+  ST.access=g.dataset.id; save(); $('acc').value=ST.access; render(); return true; }
+
 // ---- Best times, per posted day ----
 function renderBest(a){
   const k=accessKnown(CTX,a); const now=CTX.now, mode=ST.mode;
@@ -229,7 +342,7 @@ function render(){
   if(!LOADED) return;
   CTX=buildRiverCtx(RIVER,LOADED,GAUGES,Date.now());
   const a=access();
-  renderBanners(); syncWhen(a); renderVerdict(a); renderTiles(a); renderTimeline(a); renderBest(a); renderSchedule(); renderChart(); renderAccess(a); renderFoot();
+  renderBanners(); syncWhen(a); renderVerdict(a); renderTiles(a); renderTimeline(a); renderMap(a); renderBest(a); renderSchedule(); renderChart(); renderAccess(a); renderFoot();
 }
 // The schedule files are small and local: show them first, then add the USGS gauges when they answer
 async function loadAll(){

@@ -220,3 +220,17 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 .blocks{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 .blocks li{font:600 12.5px var(--f-mono);padding:3px 9px;border-radius:999px;border:1px solid var(--river);color:var(--river)}
 .blocks li.off{border-color:var(--line);color:var(--muted);font-family:var(--f-body);font-weight:500}
+/* ---- lite river map ---- */
+.lmap{width:100%;height:auto;overflow:visible}
+.lmap text{font:11px var(--f-body)}
+.lmap .maplab{cursor:pointer}
+.lmap .maplab:hover text,.lmap .maplab:focus-visible text{fill:var(--river);text-decoration:underline}
+.lmap .maplab:focus{outline:none}
+.mapcap{margin:-4px 0 6px}
+.maplegend{gap:4px 12px}
+.maplegend span{white-space:nowrap}
+.legend2 .m-unc{background:repeating-linear-gradient(45deg,var(--river) 0 1.6px,color-mix(in srgb,var(--river) 22%,var(--panel)) 1.6px 4px)}
+.legend2 .m-unk{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--muted) 45%,var(--line)) 0 1px,var(--line) 1px 4px)}
+.legend2 .m-zone{width:4px}
+#mapNote{margin:6px 0 0}
+.lmap .maphead{paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}

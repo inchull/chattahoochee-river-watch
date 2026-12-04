@@ -35,6 +35,7 @@
   {
    "id": "tva-dam-boat-ramp-pine-circle",
    "name": "TVA dam boat ramp (Pine Circle)",
+   "short": "TVA dam ramp",
    "mile": 0.8,
    "lat": 36.5217,
    "lon": -82.1029,
@@ -43,12 +44,15 @@
    "wade": "limited",
    "arrive": 0.5,
    "recede": 1.25,
+   "arriveLate": 1.25,
+   "recedeEarly": 0.5,
    "note": "Ramp below the dam. TVA sounds a horn before generating.",
    "source": "https://www.southholstonangler.com/fly-fish-south-holston-river"
   },
   {
    "id": "osceola-island-weir-tva",
    "name": "Osceola Island / weir (TVA)",
+   "short": "Osceola Island weir",
    "mile": 1.3,
    "lat": 36.5245,
    "lon": -82.1095,
@@ -57,6 +61,8 @@
    "wade": "common",
    "arrive": 0.75,
    "recede": 1.25,
+   "arriveLate": 1.25,
+   "recedeEarly": 0.75,
    "note": "TVA trails and the labyrinth weir; the weir pool holds about 90 cfs at minimum flow.",
    "source": "https://www.southholstonangler.com/fly-fish-south-holston-river"
   },
@@ -71,12 +77,15 @@
    "wade": "common",
    "arrive": 0.8,
    "recede": 1.3,
+   "arriveLate": 1.3,
+   "recedeEarly": 0.8,
    "note": "Arrival interpolated between the weir and Big Springs.",
    "source": "https://www.openstreetmap.org/"
   },
   {
    "id": "tva-riverbend-access",
    "name": "TVA Riverbend access",
+   "short": "TVA Riverbend",
    "mile": 4.6,
    "lat": 36.5164,
    "lon": -82.1298,
@@ -85,6 +94,8 @@
    "wade": "common",
    "arrive": 1.4,
    "recede": 1.85,
+   "arriveLate": 1.85,
+   "recedeEarly": 1.4,
    "note": "Location approximate (where River Bend Rd meets the river). Arrival interpolated.",
    "source": "https://fishingreports.orvis.com/southeast/tennessee/south-holston-river"
   },
@@ -99,6 +110,8 @@
    "wade": "limited",
    "arrive": 1.4,
    "recede": 1.9,
+   "arriveLate": 1.9,
+   "recedeEarly": 1.4,
    "note": "Arrival interpolated.",
    "source": "https://www.openstreetmap.org/"
   },
@@ -113,12 +126,15 @@
    "wade": "limited",
    "arrive": 2.0,
    "recede": 3.0,
+   "arriveLate": 3.0,
+   "recedeEarly": 2.0,
    "note": "Published 2.5–3 h; shown earlier (see note on Bluff City).",
    "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
   },
   {
    "id": "webb-bridge-old-weaver-pike",
    "name": "Webb Bridge (Old Weaver Pike)",
+   "short": "Webb Bridge",
    "mile": 10.3,
    "lat": 36.4867,
    "lon": -82.1954,
@@ -127,6 +143,8 @@
    "wade": "limited",
    "arrive": 2.0,
    "recede": 3.9,
+   "arriveLate": 3.9,
+   "recedeEarly": 2.0,
    "note": "Arrival interpolated.",
    "source": "https://www.openstreetmap.org/"
   },
@@ -141,6 +159,8 @@
    "wade": "limited",
    "arrive": 2.0,
    "recede": 4.0,
+   "arriveLate": 4.0,
+   "recedeEarly": 2.0,
    "note": "Published 3.5–4 h; shown earlier (see note on Bluff City). Coordinates are the bridge.",
    "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
   },
@@ -155,12 +175,15 @@
    "wade": "limited",
    "arrive": 2.0,
    "recede": 4.0,
+   "arriveLate": 4.0,
+   "recedeEarly": 2.0,
    "note": "Location approximate (where Rock Hold Rd meets the river). Published 4 h; shown earlier.",
    "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
   },
   {
    "id": "j-forrest-thomas-twra",
    "name": "J. Forrest Thomas (TWRA)",
+   "short": "J. Forrest Thomas",
    "mile": 12.8,
    "lat": 36.4641,
    "lon": -82.2252,
@@ -169,6 +192,8 @@
    "wade": "not",
    "arrive": 2.0,
    "recede": 5.0,
+   "arriveLate": 5.0,
+   "recedeEarly": 2.0,
    "note": "Published 3.5–5 h; shown earlier.",
    "source": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
   },
@@ -183,6 +208,8 @@
    "wade": "not",
    "arrive": 2.0,
    "recede": 6.0,
+   "arriveLate": 6.0,
+   "recedeEarly": 2.0,
    "note": "Sources disagree: about 2–3 h (Appalachian Outdoors) against 5–6 h (Middle Tennessee Fly Fishers, South Holston Angler). Shown with the earliest, and every spot above it no later than that, for safety.",
    "source": "https://www.appoutdoorsco.com/blog/south-holston-generation-schedule"
   }
@@ -205,7 +232,24 @@
     "name": "Appalachian Outdoors",
     "url": "https://www.appoutdoorsco.com/blog/south-holston-generation-schedule"
    }
-  ]
+  ],
+  "range": {
+   "text": "The river map shades the span between the earliest and the latest published times as uncertain: release water may or may not be there yet, or may already have dropped. “arriveLate” is the latest published arrival (Middle Tennessee Fly Fishers, upper end of each range); “recedeEarly” is the earliest a release could clear, taken as the earliest published arrival after the release ends.",
+   "late": {
+    "name": "Middle Tennessee Fly Fishers",
+    "url": "https://www.middletennesseeflyfishers.org/south-holston-river.html"
+   },
+   "early": [
+    {
+     "name": "South Holston Angler",
+     "url": "https://www.southholstonangler.com/fly-fish-south-holston-river"
+    },
+    {
+     "name": "Appalachian Outdoors",
+     "url": "https://www.appoutdoorsco.com/blog/south-holston-generation-schedule"
+    }
+   ]
+  }
  },
  "zones": [
   {

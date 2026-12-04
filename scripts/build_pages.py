@@ -3,7 +3,7 @@ and refresh the small river menu (between <!-- river-menu --> markers) on every 
 Run after adding or renaming a river:  python3 -I scripts/build_pages.py"""
 import re, json, html, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-V = "20261203"
+V = "20261204"
 rivers = json.loads((ROOT / "rivers/index.json").read_text())["rivers"]
 MENU = re.compile(r"<!-- river-menu -->.*?<!-- /river-menu -->", re.S)
 

@@ -113,3 +113,50 @@ function zonesAt(a,key){
   const inSeason=z=>!z.from||(z.from<=z.to?(md>=z.from&&md<=z.to):(md>=z.from||md<=z.to));
   return (RIVER.zones||[]).filter(z=>a.mile>=z.fromMile-0.05&&a.mile<=z.toMile+0.05).map(z=>({...z,active:inSeason(z)}));
 }
+
+// ---- River map: water state at any mile, not only at the access points ----
+// Offsets are interpolated linearly by mile between anchors: the dam (mile 0, offset 0, unless RIVER.map gives a
+// mile-0 anchor, e.g. the Tuckasegee's fork confluence), any extra RIVER.map.anchors, and the access points.
+// Fields: arrive, recede, and where sources disagree arriveLate (latest published arrival) and recedeEarly
+// (earliest published recession), which bound an "uncertain" band.
+const OFFK=['arrive','recede','arriveLate','recedeEarly'];
+const FORKK=(()=>{ const o=RIVER.access.map(a=>a.arrive).find(v=>v&&typeof v==='object'); return o?Object.keys(o):null; })();
+const hasLate=RIVER.access.some(a=>a.arriveLate!=null);
+// One offset field as {fork: hours} (or a plain number on single-dam rivers)
+const OFF_FALLBACK={arrive:a=>a.arrive,recede:a=>a.recede??a.arrive,arriveLate:a=>a.arriveLate??a.arrive,recedeEarly:a=>a.recedeEarly??a.recede??a.arrive};
+function offField(a,k){
+  const v=OFF_FALLBACK[k](a); if(v==null) return null;
+  if(!FORKK) return typeof v==='number'?v:forkVal(v,'main');
+  const o={}; for(const f of FORKK) o[f]=typeof v==='number'?v:forkVal(v,f); return o;
+}
+const MAP_ANCH=(()=>{
+  const extra=((RIVER.map||{}).anchors||[]), pts=[...extra,...RIVER.access].map(a=>{ const p={mile:a.mile}; for(const k of OFFK) p[k]=offField(a,k); return p; });
+  if(!extra.some(a=>a.mile===0)){ const z=FORKK?Object.fromEntries(FORKK.map(f=>[f,0])):0; pts.push({mile:0,arrive:z,recede:z,arriveLate:z,recedeEarly:z}); }
+  return pts.sort((p,q)=>p.mile-q.mile);
+})();
+const lerpV=(p,q,f)=>typeof p==='number'?p+(q-p)*f:Object.fromEntries(Object.keys(p).map(k=>[k,p[k]+(q[k]-p[k])*f]));
+// A pseudo access point at river mile m (clamped to the mapped range)
+function pointAtMile(m){
+  const A=MAP_ANCH; let i=0; while(i<A.length-2&&A[i+1].mile<m) i++;
+  const p=A[i], q=A[Math.min(i+1,A.length-1)], f=q.mile>p.mile?Math.max(0,Math.min(1,(m-p.mile)/(q.mile-p.mile))):0, o={mile:m};
+  for(const k of OFFK) o[k]=lerpV(p[k],q[k],f);
+  if(!hasLate){ delete o.arriveLate; delete o.recedeEarly; }
+  return o;
+}
+// A point on one fork above the confluence: frac 0 = the powerhouse, 1 = the confluence; that fork's releases only
+function forkPoint(fork,frac){ const c=pointAtMile(0), v=x=>({[fork]:forkVal(x,fork)*frac}); return {mile:0,fork,arrive:v(c.arrive),recede:v(c.recede)}; }
+function forkCtx(ctx,fork){ return {...ctx,events:ctx.events.flatMap(e=>e.fork===fork?[e]:e.fork==='both'?(e.parts||[]).filter(p=>p.fork===fork):[])}; }
+// Water at a map point: as waterAt, plus 'uncertain' where release water may or may not be there yet (or still),
+// i.e. between the earliest and the latest published arrival, and between the earliest and latest recession
+const MRANK={...RANK,uncertain:3.5};
+function mapWater(ctx,pt,t){
+  const k=accessKnown(ctx,pt); if(!k||t<k.start||t>=k.end) return 'unknown';
+  let best='low';
+  for(const e of ctx.events){ const w=relWindows(pt,e); let s=null;
+    if(t>=w.arrive&&t<w.down){ s=w.raisedOnly?'raised':'high';
+      if(pt.arriveLate!=null){ const a1=e.on+forkVal(pt.arriveLate,e.fork)*HR, d0=e.off+forkVal(pt.recedeEarly,e.fork)*HR; if(t<a1||t>=d0) s='uncertain'; } }
+    else if(t>=w.riseFrom&&t<w.arrive) s='rising';
+    else if(t>=w.down&&t<w.settled) s='falling';
+    if(s&&MRANK[s]>MRANK[best]) best=s; }
+  return best;
+}

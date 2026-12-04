@@ -100,6 +100,7 @@
   {
    "id": "east-laporte-river-park",
    "name": "East LaPorte River Park",
+   "short": "East LaPorte",
    "mile": 3.5,
    "lat": 35.29807,
    "lon": -83.14689,
@@ -122,6 +123,7 @@
   {
    "id": "lena-davis-river-access",
    "name": "Lena Davis River Access",
+   "short": "Lena Davis",
    "mile": 8.4,
    "lat": 35.31497,
    "lon": -83.17612,
@@ -144,6 +146,7 @@
   {
    "id": "locust-creek-access",
    "name": "Locust Creek Access",
+   "short": "Locust Creek",
    "mile": 12.2,
    "lat": 35.33406,
    "lon": -83.1969,
@@ -166,6 +169,7 @@
   {
    "id": "webster-sr-116-bridge",
    "name": "Webster (SR 116 bridge)",
+   "short": "Webster",
    "mile": 14.4,
    "lat": 35.3462,
    "lon": -83.2193,
@@ -188,6 +192,7 @@
   {
    "id": "c-j-harris-access",
    "name": "C.J. Harris Access",
+   "short": "C.J. Harris",
    "mile": 17.7,
    "lat": 35.3653,
    "lon": -83.24816,
@@ -210,6 +215,7 @@
   {
    "id": "dillsboro-launch-park",
    "name": "Dillsboro launch park",
+   "short": "Dillsboro",
    "mile": 18.1,
    "lat": 35.36741,
    "lon": -83.25247,
@@ -232,6 +238,7 @@
   {
    "id": "barkers-creek-access",
    "name": "Barkers Creek Access",
+   "short": "Barkers Creek",
    "mile": 22.8,
    "lat": 35.38876,
    "lon": -83.29473,
@@ -296,6 +303,44 @@
    "source": "https://nominatim.openstreetmap.org/"
   }
  ],
+ "map": {
+  "anchors": [
+   {
+    "mile": 0,
+    "name": "Confluence of the forks",
+    "arrive": {
+     "west": 0.93,
+     "east": 1.01,
+     "both": 0.85
+    },
+    "note": "Extrapolated from Duke’s “Tuckasegee” point (1.1 mi below) and Cullowhee Dam (mile 8.4) at the same pace."
+   },
+   {
+    "mile": 1.1,
+    "name": "Duke’s “Tuckasegee” point",
+    "arrive": {
+     "west": 1.47,
+     "east": 1.47,
+     "both": 1.28
+    },
+    "note": "Duke Energy flow arrivals: 1 h 28 / 1 h 28 / 1 h 17.",
+    "source": "https://lakes.duke-energy.com/index.html#/flowarrivals/2"
+   }
+  ],
+  "forks": [
+   {
+    "fork": "west",
+    "name": "West Fork",
+    "from": "Glenville"
+   },
+   {
+    "fork": "east",
+    "name": "East Fork",
+    "from": "Cedar Cliff"
+   }
+  ],
+  "confluence": "Confluence"
+ },
  "travel": {
   "confidence": "operator",
   "fallH": 1.0,

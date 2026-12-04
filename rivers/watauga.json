@@ -87,6 +87,7 @@
   {
    "id": "lovers-lane-hwy-19e-ramp",
    "name": "Lovers Lane / Hwy 19E ramp",
+   "short": "Lovers Lane ramp",
    "mile": 8.2,
    "lat": 36.3565,
    "lon": -82.2234,
@@ -101,6 +102,7 @@
   {
    "id": "riverside-park-elizabethton",
    "name": "Riverside Park, Elizabethton",
+   "short": "Riverside Park",
    "mile": 8.5,
    "lat": 36.3556,
    "lon": -82.2288,
@@ -115,6 +117,7 @@
   {
    "id": "sycamore-shoals-state-park",
    "name": "Sycamore Shoals State Park",
+   "short": "Sycamore Shoals",
    "mile": 10.7,
    "lat": 36.3424,
    "lon": -82.2559,
@@ -157,6 +160,7 @@
   {
    "id": "persinger-bridge-wagner-rd-ramp",
    "name": "Persinger Bridge / Wagner Rd ramp",
+   "short": "Persinger Bridge",
    "mile": 16.7,
    "lat": 36.3697,
    "lon": -82.2979,

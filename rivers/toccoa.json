@@ -46,6 +46,7 @@
   {
    "id": "blue-ridge-dam-canoe-access-tva",
    "name": "Blue Ridge Dam canoe access (TVA)",
+   "short": "Dam canoe access",
    "mile": 0.1,
    "lat": 34.8849,
    "lon": -84.2817,
@@ -102,6 +103,7 @@
   {
    "id": "mccaysville-city-park",
    "name": "McCaysville City Park",
+   "short": "McCaysville",
    "mile": 14.7,
    "lat": 34.9861,
    "lon": -84.3679,

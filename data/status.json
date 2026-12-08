@@ -3,33 +3,33 @@
   "counts": {
    "blocks": 5
   },
-  "lastSuccess": "2026-12-07T13:42Z"
+  "lastSuccess": "2026-12-08T03:36Z"
  },
  "duke-west-fork": {
   "counts": {
-   "blocks": 6
+   "blocks": 5
   },
-  "lastSuccess": "2026-12-07T13:42Z"
+  "lastSuccess": "2026-12-08T03:36Z"
  },
  "tva-BRDG1": {
   "counts": {
-   "blocks": 2,
+   "blocks": 7,
    "observed": 48
   },
-  "lastSuccess": "2026-12-07T13:42Z"
+  "lastSuccess": "2026-12-08T03:36Z"
  },
  "tva-SHDT1": {
-  "counts": {
-   "blocks": 5,
-   "observed": 48
-  },
-  "lastSuccess": "2026-12-07T13:42Z"
- },
- "tva-WL": {
   "counts": {
    "blocks": 6,
    "observed": 48
   },
-  "lastSuccess": "2026-12-07T13:42Z"
+  "lastSuccess": "2026-12-08T03:36Z"
+ },
+ "tva-WL": {
+  "counts": {
+   "blocks": 11,
+   "observed": 48
+  },
+  "lastSuccess": "2026-12-08T03:36Z"
  }
 }

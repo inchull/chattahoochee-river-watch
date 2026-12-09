@@ -44,7 +44,7 @@ function controls(){
   for(const m of ['wade','boat']) $('m-'+m).addEventListener('click',()=>{ ST.mode=m; save(); render(); });
   $('day').addEventListener('change',()=>{ pickWhen(); });
   $('time').addEventListener('change',()=>{ pickWhen(); });
-  $('nowBtn').addEventListener('click',()=>{ FISH=null; render(); });
+  $('nowBtn').addEventListener('click',()=>{ FISH=null; WHEN_MSG=''; render(); });
   $('refresh').addEventListener('click',()=>loadAll());
   $('accList').addEventListener('click',e=>{ const r=e.target.closest('tr[data-id]'); if(r&&!e.target.closest('a')){ ST.access=r.dataset.id; save(); $('acc').value=ST.access; render(); window.scrollTo({top:0,behavior:'smooth'}); } });
   $('rmap').addEventListener('click',e=>{ mapPick(e); });
@@ -53,10 +53,15 @@ function controls(){
   let rz=null; window.addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(CTX) renderMap(access()); },150); });
   $('best').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(b){ FISH=+b.dataset.t; render(); document.querySelector('.verdict').scrollIntoView({behavior:'smooth'}); } });
 }
+let WHEN_MSG='';
 function pickWhen(){
-  const k=$('day').value, v=$('time').value;
+  const k=$('day').value, v=$('time').value; WHEN_MSG='';
   if(v==='now'){ FISH=null; const n=tzParts(Date.now()); if(k!==rDayKey(Date.now())) FISH=rTime(k,n.h*60+(n.mi>=30?30:0)); }
   else FISH=rTime(k,+v);
+  // A day picked with "Now" can land past the posted schedule: keep the day, use its last posted time
+  const kn=CTX&&accessKnown(CTX,access());
+  if(FISH&&kn&&FISH>=kn.end){ const last=Math.floor((kn.end-1-rTime(k))/(30*60e3))*30; FISH=rTime(k,Math.max(0,last));
+    WHEN_MSG=`${opName()} has only posted the schedule through ${rT(kn.end-1)} that day, so this shows ${rT(FISH)}. `; }
   if(FISH&&Math.abs(FISH-Date.now())<15*60e3) FISH=null;
   render();
 }
@@ -64,14 +69,18 @@ function syncWhen(a){
   const now=Date.now(), k=accessKnown(CTX,a), today=rDayKey(now);
   const last=k?rDayKey(Math.max(now,k.end-1)):today;
   if(FISH&&k&&(FISH>=k.end||FISH<k.start)) FISH=null;
-  const cur=FISH||now, days=[]; for(let d=today;d<=last;d=addDays(d,1)) days.push(d);
-  $('day').innerHTML=days.map(d=>`<option value="${d}"${d===rDayKey(cur)?' selected':''}>${d===today?'Today':rDate(rTime(d,12*60))}</option>`).join('');
+  // A day is pickable once the posted schedule reaches fishing hours (30 min before sunrise); otherwise it's
+  // listed grayed out so it's clear the schedule isn't posted yet, instead of a pick that snaps back to Today
+  const open=d=>d===today||(k&&k.end>+sunOn(d).rise-30*60e3);
+  const cur=FISH||now, days=[]; let d=today; for(;d<=last&&open(d);d=addDays(d,1)) days.push(d);
+  $('day').innerHTML=days.map(d=>`<option value="${d}"${d===rDayKey(cur)?' selected':''}>${d===today?'Today':rDate(rTime(d,12*60))}</option>`).join('')
+    +(k?`<option value="${d}" disabled>${rDate(rTime(d,12*60))} · not posted yet</option>`:'');
   const dk=$('day').value; let html=FISH?'':'<option value="now" selected>Now</option>';
   for(let m=0;m<1440;m+=30){ const t=rTime(dk,m); if(k&&(t>=k.end||t<k.start-0)) continue; if(dk===today&&t<now-30*60e3) continue;
     const sel=FISH&&tzParts(FISH).h*60+tzParts(FISH).mi===m&&rDayKey(FISH)===dk; html+=`<option value="${m}"${sel?' selected':''}>${rT(t)}</option>`; }
   $('time').innerHTML=html;
   $('nowBtn').setAttribute('aria-pressed',FISH?'false':'true');
-  $('whenNote').textContent=k?`Times are ${RIVER.tzLabel==='ET'?'Eastern':RIVER.tz} time. Pick a time through ${rDate(k.end-1)}; later days unlock when ${opName()} posts the schedule.`:`No schedule loaded, so only the gauges are shown.`;
+  $('whenNote').textContent=WHEN_MSG+(k?`Times are ${RIVER.tzLabel==='ET'?'Eastern':RIVER.tz} time. ${opName()} has posted releases through ${rDate(k.end-1)} ${rT(k.end-1)}; later days unlock when it posts more.`:`No schedule loaded, so only the gauges are shown.`);
 }
 
 // ---- Verdict for the chosen access point and time ----

@@ -12,13 +12,13 @@
 <link rel="icon" href="../icon.svg?v=8" type="image/svg+xml">
 <link rel="icon" href="../favicon-32.png?v=8" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=8">
-<link rel="preload" href="../js/core.js?v=20261204" as="script">
-<link rel="preload" href="../js/sources.js?v=20261204" as="script">
-<link rel="preload" href="../js/engine-lite.js?v=20261204" as="script">
-<link rel="preload" href="../js/ui-lite.js?v=20261204" as="script">
+<link rel="preload" href="../js/core.js?v=20261209" as="script">
+<link rel="preload" href="../js/sources.js?v=20261209" as="script">
+<link rel="preload" href="../js/engine-lite.js?v=20261209" as="script">
+<link rel="preload" href="../js/ui-lite.js?v=20261209" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="../css/lite.css?v=20261204">
+<link rel="stylesheet" href="../css/lite.css?v=20261209">
 </head>
 <body>
 <main>
@@ -86,7 +86,7 @@
 // Every path is relative, so the site works on any domain or folder.
 window.BASE='../';
 (function(){
-  const V='?v=20261204', JS=['js/core.js','js/sources.js','js/engine-lite.js','js/ui-lite.js'];
+  const V='?v=20261209', JS=['js/core.js','js/sources.js','js/engine-lite.js','js/ui-lite.js'];
   const fail=e=>{ document.getElementById('verdict').innerHTML='<span class="err">Couldn’t load the page</span>'; document.getElementById('verdictSub').textContent=e.message+'. Check your connection and reload.'; };
   const add=src=>new Promise((ok,no)=>{const s=document.createElement('script'); s.src=BASE+src+V; s.onload=ok; s.onerror=()=>no(new Error('Couldn’t load '+src)); document.body.appendChild(s);});
   fetch(BASE+'rivers/toccoa.json'+V).then(r=>{ if(!r.ok) throw new Error('Couldn’t load the river settings (HTTP '+r.status+')'); return r.json(); })

@@ -444,6 +444,16 @@ function stripHTML(slots,now){
   return `<div class="strip" aria-hidden="true">${slots.map(s=>`<i style="background:${s.dark?'var(--line)':heat(s.score)}" class="${now>=s.t&&now<s.t+SLOT?'s-now':''}" title="${fmtH(s.t)} launch: ${s.score??'–'}"></i>`).join('')}</div>
   <div class="strip rel" aria-hidden="true">${slots.map(s=>`<i class="${s.release?'s-high':''}"></i>`).join('')}</div>`;
 }
+// Turbidity over 8 FNU at the ramp ruins the fishing whatever caused it, so it leads the reasons.
+// Name the likely cause (recent rain, release water, or both) without assuming it was the release.
+function turbLead(ctx,T,st,pj){
+  if(!st||st.turb==null||st.turb<=8) return null;
+  const L=launch(), nm=SHORT[L.id]||L.name, tb=turbBand(st.turb);
+  const storm=ctx.rain&&ctx.rain.length?ctx.rain[ctx.rain.length-1]:null;
+  const rain=!!(storm&&storm.inch>=0.1&&+storm.start<=T&&T-+storm.start<4*86400e3), rel=!!(st.water&&st.water!=='low');
+  const cause=rain&&rel?' Rain and release water are both staining it.':rain?' Likely rain stain.':rel?' Release water is stirring it up.':'';
+  return ['b',`Turbidity about ${Math.round(st.turb)} FNU at ${nm}${pj?` (${pj})`:''}: ${tb.name.toLowerCase()}, ${tb.fish}.${cause}`];
+}
 function tripNotes(tr){
   const f=tr.flags||{}, out=[];
   if(f.wade){
@@ -532,11 +542,12 @@ function renderProjected(ctx,T){
   if(pr) R.push(['w',`${pr.r.src==='sched'?'Scheduled release':'Release'} ${fmtT(pr.on)}–${fmtT(pr.off)}${pr.on.toDateString()!==new Date(T).toDateString()?' '+pr.on.toLocaleDateString([], {weekday:'short'}):''}: water rises at ${SHORT[L.id]||L.name} about ${fmtT(pr.rise)}, wadeable again about ${fmtT(pr.wade)}.`]);
   if(water) R.push([st.water==='low'?'g':st.water==='high'?'b':'w',water]);
   { const fl=flowLine(ctx,T,tr); if(fl) R.push(fl); }
-  if(st&&st.turb!=null) R.push([turbBand(st.turb).c,`Turbidity about ${st.turb} FNU (${pj}): ${turbBand(st.turb).name.toLowerCase()}, ${turbBand(st.turb).fish}.`]);
+  const tl=turbLead(ctx,T,st,pj);
+  if(st&&st.turb!=null&&!tl) R.push([turbBand(st.turb).c,`Turbidity about ${st.turb} FNU (${pj}): ${turbBand(st.turb).name.toLowerCase()}, ${turbBand(st.turb).fish}.`]);
   if(st&&st.ec!=null) R.push([st.ec<235?'g':'b',`E. coli estimate about ${st.ec}/100 mL (${pj}).`]);
   if(st&&st.tf!=null) R.push([st.tf>=45&&st.tf<=65?'g':'w',`Water about ${st.tf.toFixed(0)}°F.`]);
   R.push(['w',`Sunrise ${fmtT(sunT.rise)}, sunset ${fmtT(sunT.set)}.`]);
-  $('reasons').innerHTML=[...notes,...rainNotes(ctx,T),...R].map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
+  $('reasons').innerHTML=[...(tl?[tl]:[]),...notes,...rainNotes(ctx,T),...R].map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
 }
 // ---- Fish at: project the trip to a chosen time, only as far as release schedules are posted ----
 let FISH_AT=null; // null = now
@@ -607,13 +618,14 @@ function renderVerdict(ctx){
   const verb=TRIP.boat==='wade'?'wade':'launch';
   $('verdict').textContent=tr.score==null?(score>=80?'Good to fish':score>=60?'Fishable':'Poor right now'):(score>=80?`Good time to ${verb}`:score>=60?(TRIP.boat==='wade'?'Fishable session':'Fishable trip'):`Poor time to ${verb}`);
   const back=!tr.fEnd?'':tr.flags&&tr.flags.wade?` Wade now and you’re done about ${fmtT(new Date(tr.fEnd))}.`:tr.flags&&tr.flags.drift?` Drift now and you reach ${tr.flags.to} about ${fmtT(new Date(tr.fEnd))} (${tr.flags.hours.toFixed(1)} h).`:` Launch now and you’re back about ${fmtT(new Date(tr.fEnd))}.`;
-  $('verdictSub').textContent=phaseTxt+back;
+  const tl=turbLead(ctx,+now,stateAt(launch().km,+now,ctx),'');
+  $('verdictSub').textContent=(tl?`Turbidity about ${tl[1].match(/about (\d+)/)[1]} FNU at ${SHORT[launch().id]||launch().name}: ${turbBand(+tl[1].match(/about (\d+)/)[1]).fish}.`:phaseTxt)+back;
   const notes=tr.score==null?[]:tripNotes(tr);
   if(tr.score!=null&&!notes.length&&tr.flags.wade) notes.push(['g',`Steady, safe water at the ramp for your whole ${fmtDur(TRIP.float)} session.`]);
   if(tr.score!=null&&!notes.length&&tr.flags.drift) notes.push(['g',`Clean drift to ${tr.flags.to}. No release water reaches you.`]);
   if(tr.score!=null&&!notes.length) notes.push(['g',launch().id==='dam'?`Clean ${fmtDur(TRIP.float)} float and an easy run back to the dam. No release water reaches you.`:`Clear run up and a clean ${fmtDur(TRIP.float)} float. No release water reaches you.`]);
   const fl=flowLine(ctx,+now,tr);
-  $('reasons').innerHTML=[...notes,...(fl?[fl]:[]),...rainNotes(ctx),...R].map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
+  $('reasons').innerHTML=[...(tl?[tl]:[]),...notes,...(fl?[fl]:[]),...rainNotes(ctx),...(tl?R.filter(([,t])=>!/ FNU\)/.test(t)):R)].map(([c,t])=>`<li><i class="dot ${c}"></i><span>${t}</span></li>`).join('');
 }
 
 function dayRow(d,ctx,{isToday,future,meta}){
@@ -694,9 +706,11 @@ function renderBest(ctx){
   // Why
   const why=[], st=b.st;
   const lvl={low:'Low, normal water at the ramp.',falling:'Water still dropping from a release at the ramp.',caution:'Release water arriving at the ramp.',high:'Release water at the ramp: high and fast.'}[st&&st.water];
+  const tl=turbLead(ctx,b.T,st,'');
+  if(tl) why.push(tl[1]);
   if(lvl) why.push(lvl);
   { const fl=flowLine(ctx,b.T,b.tr); if(fl) why.push(fl[1]); }
-  if(st&&st.turb!=null){ const tb=turbBand(st.turb); why.push(`Turbidity about ${st.turb} FNU: ${tb.name.toLowerCase()}, ${tb.fish}.`); }
+  if(st&&st.turb!=null&&!tl){ const tb=turbBand(st.turb); why.push(`Turbidity about ${st.turb} FNU: ${tb.name.toLowerCase()}, ${tb.fish}.`); }
   const notes=b.tr.score==null?[]:tripNotes(b.tr); for(const [,t] of notes.slice(0,2)) why.push(t);
   const relLine=(a,z)=>ctx.rel.filter(r=>+relOff(r)>a&&+r.on<z).sort((x,y)=>x.on-y.on)
     .map(r=>`${new Date(r.on).toLocaleDateString([], {weekday:'short'})} ${fmtT(new Date(r.on))}–${fmtT(relOff(r))} (${((relOff(r)-r.on)/H).toFixed(1)} h${r.src==='sched'?', scheduled':''})`);

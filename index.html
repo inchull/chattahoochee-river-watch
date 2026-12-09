@@ -325,7 +325,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 <script>
 // Load the river config, then the app scripts in order (classic scripts sharing one global scope).
 (function(){
-  const V='?v=20261203', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
+  const V='?v=20261209', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
   const fail=e=>{ document.getElementById('verdict').innerHTML='<span class="err">Couldn’t load the page</span>'; document.getElementById('verdictSub').textContent=e.message+'. Check your connection and tap reload.'; };
   const add=src=>new Promise((ok,no)=>{const s=document.createElement('script'); s.src=src+V; s.onload=ok; s.onerror=()=>no(new Error('Couldn’t load '+src)); document.body.appendChild(s);});
   fetch('rivers/chattahoochee.json'+V).then(r=>{ if(!r.ok) throw new Error('Couldn’t load the river settings (HTTP '+r.status+')'); return r.json(); })

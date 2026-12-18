@@ -187,11 +187,20 @@ function rainEvents(S,now){
 // beyond what the release model explains. With rain in the last 4 days that leftover is rain stain: it rises to
 // the storm's typical peak (if the peak hasn't passed) and then fades at the rain half-life. Without rain it is
 // leftover release stain and fades with an 8 h half-life, as before.
+// Clean-water level: the river clears overnight between releases, so use the low end of the daily lows
+// (20th percentile of the last 14 days' minimums). A plain percentile of all readings counts stained
+// release afternoons and storm days and reads about 1 FNU high.
+function cleanTurb(pts,fallback){
+  const lo=new Map(), n=new Map();
+  for(const p of pts){ const k=dayKey(new Date(p.t)); lo.set(k,Math.min(lo.get(k)??Infinity,p.v)); n.set(k,(n.get(k)||0)+1); }
+  const mins=[...lo].filter(([k])=>n.get(k)>=24).map(([,v])=>v);
+  return mins.length>=3?pct(mins,0.2):pts.length?pct(pts.map(p=>p.v),0.15):fallback;
+}
 function gaugeStates(S,rel,now,rain){
   const out=[];
   for(const g of TURB_GAUGES){
     const a=S[g.site+':63680']||[], last=a[a.length-1]; if(!last||+now-+last.t>3*H) continue;
-    const wk=a.filter(p=>+p.t>+now-14*86400e3).map(p=>p.v), clean=wk.length?pct(wk,0.15):last.v;
+    const wk=a.filter(p=>+p.t>+now-14*86400e3), clean=cleanTurb(wk,last.v);
     let modeled=0; if(g.pool==='upper') for(const r of rel) if(+last.t>+r.on && +last.t<+relOff(r)+30*H) modeled+=relTurb(r,g.km,+last.t,'');
     const resid=Math.max(0,last.v-clean-modeled), T0=+last.t;
     const st=rain.length?rain[rain.length-1]:null;

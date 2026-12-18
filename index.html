@@ -10,9 +10,9 @@
 <link rel="icon" href="icon.svg?v=8" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=8" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
-<link rel="preload" href="js/core.js?v=20261209" as="script">
-<link rel="preload" href="js/engine-full.js?v=20261209" as="script">
-<link rel="preload" href="js/ui-full.js?v=20261209" as="script">
+<link rel="preload" href="js/core.js?v=20261218" as="script">
+<link rel="preload" href="js/engine-full.js?v=20261218" as="script">
+<link rel="preload" href="js/ui-full.js?v=20261218" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -61,6 +61,12 @@ ul.reasons li{display:flex;gap:8px;align-items:flex-start}
 .g{background:var(--good)}.w{background:var(--warn)}.b{background:var(--bad)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tiles .tile:last-child{grid-column:1/-1}
+.tiles .tile.fc{border-style:dashed}
+.fcTag{display:inline-block;margin-top:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#8a9a96);border:1px solid currentColor;border-radius:4px;padding:1px 5px}
+.tilesBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}
+.tilesBar button{font:600 13px var(--f-body);color:var(--muted);background:none;border:0;padding:7px 12px;cursor:pointer}
+.tilesBar button[aria-pressed="true"]{background:var(--river);color:var(--panel)}
+.tilesBar .foot{flex:1 1 220px;margin:0}
 @media(min-width:640px){.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}.tiles .tile:last-child{grid-column:auto}.tiles .tile{padding:10px}.tiles .tile .v{font-size:20px}}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
 .tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -261,6 +267,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
     <ul class="reasons" id="reasons"></ul>
   </section>
 
+  <div class="tilesBar" id="tilesBar" hidden><div class="tabs" role="group" aria-label="Tile readings"><button type="button" id="tilesNow" aria-pressed="false">Now</button><button type="button" id="tilesFc" aria-pressed="true">Forecast</button></div><span class="foot" id="tilesNote"></span></div>
   <section class="tiles" id="tiles"></section>
 
   <section class="panel" id="bestPanel">
@@ -325,7 +332,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 <script>
 // Load the river config, then the app scripts in order (classic scripts sharing one global scope).
 (function(){
-  const V='?v=20261209', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
+  const V='?v=20261218', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
   const fail=e=>{ document.getElementById('verdict').innerHTML='<span class="err">Couldn’t load the page</span>'; document.getElementById('verdictSub').textContent=e.message+'. Check your connection and tap reload.'; };
   const add=src=>new Promise((ok,no)=>{const s=document.createElement('script'); s.src=src+V; s.onload=ok; s.onerror=()=>no(new Error('Couldn’t load '+src)); document.body.appendChild(s);});
   fetch('rivers/chattahoochee.json'+V).then(r=>{ if(!r.ok) throw new Error('Couldn’t load the river settings (HTTP '+r.status+')'); return r.json(); })

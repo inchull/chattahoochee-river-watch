@@ -63,6 +63,26 @@ async function load(force){
 
 
 
+let LIVE_TILES='', TILE_NOW=false;
+// Tiles for a picked Fish-at time: Medlock conditions projected (or measured, if in the past) for that time
+function projTiles(ctx,T,pj){
+  const fc=pj!=='measured', tag=fc?'<span class="fcTag">Forecast</span>':'<span class="fcTag">Measured</span>';
+  const tile=(k,v,u,cls,x)=>`<div class="tile${fc?' fc':''}"><div class="k">${k}</div><div class="v">${v}<small> ${u}</small></div><div class="s"><i class="dot ${cls}"></i>${x}</div>${tag}</div>`;
+  const st=stateAt(MED_KM,T,ctx)||{}, q=gaugeQ(SITES.med,T,ctx), dq=damQ(T,ctx), w=st.water;
+  const wc=w==='low'?'g':w==='falling'||w==='caution'?'w':'b', tf=st.tf, tu=st.turb!=null?Math.round(st.turb*10)/10:null, ec=st.ec!=null?Math.round(st.ec):null;
+  const whenTxt=`${new Date(T).toLocaleDateString([], {weekday:'short'})} ${fmtT(new Date(T))}`;
+  $('tilesBar').hidden=false; $('tilesFc').textContent=`${fc?'Forecast':'Measured'} ${whenTxt}`;
+  $('tilesNow').setAttribute('aria-pressed',String(TILE_NOW)); $('tilesFc').setAttribute('aria-pressed',String(!TILE_NOW));
+  if(TILE_NOW){ $('tilesNote').textContent='Live Medlock readings right now, not for the time you picked.'; $('tiles').innerHTML=LIVE_TILES; return; }
+  $('tilesNote').textContent=`${fc?'Forecast':'Measured'} Medlock conditions for ${whenTxt}, not live readings.`;
+  $('tiles').innerHTML=[
+    tile('Medlock water',w?{low:'Low',falling:'Dropping',caution:'Rising',high:'High'}[w]:'–','',wc,w?{low:'Normal low water',falling:'Settling after a release',caution:'Release arriving',high:'Release water'}[w]:''),
+    tile('Medlock flow',q?fmtQ(q.v,q.est).replace(/^about /,''):'–','cfs',wc,dq?'Dam '+(Math.round(dq/10)*10).toLocaleString()+' cfs':''),
+    tile('Turbidity',tu??'–','FNU',tu==null?'':turbBand(tu).c,tu==null?'':turbBand(tu).name),
+    tile('E. coli est.',ec??'–','/100mL',ec==null?'':ec<235?'g':ec<1000?'w':'b',ec==null?'':ec<235?'Under 235':'Over 235'),
+    tile('Water temp',tf!=null?tf.toFixed(0):'–','°F',tf==null?'':tf<=65&&tf>=45?'g':tf>68?'b':'w',tf==null?'':tf<45?'Cold for trout':tf<=65?'Trout range':tf<=68?'Getting warm':'Too warm')
+  ].join('');
+}
 function render(S){
   const dam=S[SITES.dam+':00060']||[], medStage=S[SITES.med+':00065']||[], medQ=S[SITES.med+':00060']||[];
   const turb=S[SITES.med+':63680']||[], ecoli=S[SITES.med+':99407']||[];
@@ -148,6 +168,7 @@ function render(S){
     tile('Water temp',tempF!=null?tempF.toFixed(0):'–','°F',tempF==null?'':tempF<=65&&tempF>=45?'g':tempF>68?'b':'w',tempF==null?'':tempF<45?'Cold for trout':tempF<=65?'Trout range':tempF<=68?'Getting warm':'Too warm')
   ].join('');
 
+  LIVE_TILES=$('tiles').innerHTML;
   drawChart(medStage,dam,turb,ecoli,now);
   setTimeout(()=>drawRampChart('chart'),0);
   const atlSt=S[SITES.atl+':00065']||[], baseAtl=atlSt.length?pct(atlSt.map(x=>x.v),0.1):null;
@@ -524,6 +545,7 @@ function flowLine(ctx,T,tr){
 }
 function renderProjected(ctx,T){
   const L=launch(), sunT=sun(new Date(T)), past=T<Date.now(), PJ=past?'Looking back at':'Projected for', pj=past?'measured':'projected';
+  projTiles(ctx,T,pj);
   if(closedAt(T,sunT)){ projTimeline(ctx,T); return renderClosed(T,sunT,L,true); }
   const tr=tripScore(T,ctx,sunT), f=fishQ(T,L.km,ctx,sunT), st=stateAt(L.km,T,ctx);
   const cond=f&&!f.dark?f.q:0;
@@ -598,15 +620,18 @@ function applyWhen(){
   if(t>h) t=h-((h-+new Date(y,m-1,d))%(15*60e3));
   if(t<e) t=e;
   FISH_AT = Math.abs(t-now)<=7.5*60e3 ? null : t;
+  TILE_NOW=false;
   syncWhen(); if(LAST) renderWindows();
 }
 function whenControls(){
+  for(const [id,v] of [['tilesNow',true],['tilesFc',false]]) $(id).addEventListener('click',()=>{ TILE_NOW=v; if(LAST) renderWindows(); });
   $('tDayW').addEventListener('change',applyWhen);
   $('tTimeW').addEventListener('change',applyWhen);
   $('tNow').addEventListener('click',()=>{ FISH_AT=null; showWhenMsg(''); syncWhen(); if(LAST) renderWindows(); });
 }
 function renderVerdict(ctx){
   if(FISH_AT) return renderProjected(ctx,FISH_AT);
+  if(LIVE_TILES){ $('tiles').innerHTML=LIVE_TILES; $('tilesBar').hidden=true; }
   setProjRel(todayReleases(ctx));
   if(LIVE_TL){ $('releaseStatus').textContent=LIVE_TL.status; $('timeline').innerHTML=LIVE_TL.html; }
   const {now,condScore,R,phaseTxt}=LAST; const sunT=sun(now);
@@ -725,7 +750,7 @@ function renderBest(ctx){
     <ul class="bestWhy">${why.map(t=>`<li>${t}</li>`).join('')}</ul>
     ${alts.length?`<p class="foot">Other good times</p><div class="bestAlt">${alts.map(w=>`<button type="button" data-t="${w.best.T}">${dayLbl(w.best.T)} ${fmtT(new Date(w.best.T))} · ${w.best.score}</button>`).join('')}</div>`:''}
     <p class="foot">Searched every 15 minutes from now through ${hd}, the end of the posted Corps schedule, for your ${TRIP.boat==='wade'?`${fmtDur(TRIP.float)} wading session`:`${fmtDur(TRIP.motor/60+TRIP.float)} trip (${TRIP.motor} min up, ${fmtDur(TRIP.float)} back)`}. Scores weigh water level, turbidity, temperature, every release before and after, and time of day (midday scores a little lower, most in summer).</p>`;
-  $('best').querySelectorAll('button[data-t]').forEach(x=>x.addEventListener('click',()=>{ FISH_AT=+x.dataset.t; showWhenMsg(''); syncWhen(); renderWindows(); document.querySelector('.verdict').scrollIntoView({behavior:'smooth'}); }));
+  $('best').querySelectorAll('button[data-t]').forEach(x=>x.addEventListener('click',()=>{ FISH_AT=+x.dataset.t; TILE_NOW=false; showWhenMsg(''); syncWhen(); renderWindows(); document.querySelector('.verdict').scrollIntoView({behavior:'smooth'}); }));
 }
 function renderWindows(){
   if(!LAST) return;

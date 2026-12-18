@@ -186,7 +186,7 @@ function rainEvents(S,now){
 // Each gauge: clean-water level (15th percentile of 14 days), and the stain it measures now beyond clean water and
 // beyond what the release model explains. With rain in the last 4 days that leftover is rain stain: it rises to
 // the storm's typical peak (if the peak hasn't passed) and then fades at the rain half-life. Without rain it is
-// leftover release stain and fades with an 8 h half-life, as before.
+// leftover release stain and fades with a 4 h half-life (Medlock, release-only nights Dec 2026: 2-4 h).
 // Clean-water level: the river clears overnight between releases, so use the low end of the daily lows
 // (20th percentile of the last 14 days' minimums). A plain percentile of all readings counts stained
 // release afternoons and storm days and reads about 1 FNU high.
@@ -210,7 +210,7 @@ function gaugeStates(S,rel,now,rain){
       const peakT=st.start+rainInterp(g.lag,st.inch)*H, A=Math.max(resid,rainInterp(g.add,st.inch));
       at=t=> T0<peakT ? (t<peakT ? resid+(A-resid)*(t-T0)/(peakT-T0) : A*Math.pow(0.5,(t-peakT)/hl))
                       : resid*Math.pow(0.5,(t-T0)/hl);
-    } else at=t=>resid*Math.pow(0.5,(t-T0)/(8*H));
+    } else at=t=>resid*Math.pow(0.5,(t-T0)/(4*H));
     out.push({...g,clean,resid,v:last.v,T0,at:t=>t<=T0?resid:at(t)});
   }
   return out;
@@ -281,7 +281,7 @@ function stateAt(km,t,ctx){
     const rs=GS?gaugeBlend(km,GS,g=>g.at(t)):null;
     if(rs!=null) add+=rs;
     else if(ctx.turbResid){ const age=t-(ctx.residT||+now)+(prof(MED_KM).settle-prof(km).settle)*H;
-      add+=age<0?ctx.turbResid:ctx.turbResid*Math.pow(0.5,age/(8*H)); }
+      add+=age<0?ctx.turbResid:ctx.turbResid*Math.pow(0.5,age/(4*H)); }
     if(turb!=null) turb=Math.round((turb+add)*10)/10;
     if(ec!=null) ec=Math.round(ec*(1+0.075*add));
   }

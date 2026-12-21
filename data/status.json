@@ -1,35 +1,35 @@
 {
  "duke-east-fork": {
   "counts": {
-   "blocks": 8
+   "blocks": 5
   },
-  "lastSuccess": "2026-12-21T02:16Z"
+  "lastSuccess": "2026-12-21T09:13Z"
  },
  "duke-west-fork": {
   "counts": {
    "blocks": 3
   },
-  "lastSuccess": "2026-12-21T02:16Z"
+  "lastSuccess": "2026-12-21T09:13Z"
  },
  "tva-BRDG1": {
   "counts": {
-   "blocks": 9,
+   "blocks": 5,
    "observed": 48
   },
-  "lastSuccess": "2026-12-21T02:16Z"
+  "lastSuccess": "2026-12-21T09:13Z"
  },
  "tva-SHDT1": {
   "counts": {
-   "blocks": 11,
+   "blocks": 6,
    "observed": 48
   },
-  "lastSuccess": "2026-12-21T02:16Z"
+  "lastSuccess": "2026-12-21T09:13Z"
  },
  "tva-WL": {
   "counts": {
-   "blocks": 9,
+   "blocks": 3,
    "observed": 48
   },
-  "lastSuccess": "2026-12-21T02:16Z"
+  "lastSuccess": "2026-12-21T09:13Z"
  }
 }

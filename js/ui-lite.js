@@ -107,9 +107,9 @@ function renderVerdict(a){
   if(w.water!=='unknown'){
     const c=w.water==='low'?'g':(w.water==='high'||w.water==='rising')?'b':'w';
     if(w.w){ const x=w.w, e=x.e, est=RIVER.travel.confidence==='operator'?'':'(local estimate) ';
-      if(w.water==='rising') R.push(['b',`Release water is about to arrive: ${relDesc(e)} from ${rT(e.on)}. Expect it here about ${rT(x.arrive)} ${est}and it can come sooner. Get out of the river.`]);
-      else if(w.water==='high'||w.water==='raised') R.push([c,`${relDesc(e)} ${rT(e.on)}–${e.openEnd?'end not posted':rT(e.off)}. Back down here about ${e.openEnd?'(unknown)':rDT(x.down)} ${est}`.trim()+(w.water==='raised'?' West Fork water alone often stays wadeable with care.':'')]);
-      else R.push([c,`Water still dropping from the ${rH(e.on)} release; it should settle about ${rT(x.settled)}.`]); }
+      if(w.water==='rising') R.push(['b',`Release water is about to arrive: ${relDesc(e)} from ${rDT(e.on)}. Expect it here about ${rT(x.arrive)} ${est}and it can come sooner. Get out of the river.`]);
+      else if(w.water==='high'||w.water==='raised') R.push([c,`${relDesc(e)} ${rDT(e.on)}–${e.openEnd?'end not posted':rDayKey(e.off)===rDayKey(e.on)?rT(e.off):rDT(e.off)}. Back down here about ${e.openEnd?'(unknown)':rDT(x.down)} ${est}`.trim()+(w.water==='raised'?' West Fork water alone often stays wadeable with care.':'')]);
+      else R.push([c,`Water still dropping from the ${rDT(e.on)} release; it should settle about ${rDT(x.settled)}.`]); }
     else R.push(['g','Low, normal water: no release water here at this time.']);
     if(mode==='wade'&&r.rise&&w.water!=='rising'&&w.water!=='high') R.push(['b',`Water starts rising here about ${rT(r.rise)}, inside your first ${SESSION_H} h. Be out before then.`]);
     // Next release to reach this spot after T
@@ -275,6 +275,14 @@ function mapPick(ev){ const g=ev.target.closest&&ev.target.closest('.maplab'); i
   ST.access=g.dataset.id; save(); $('acc').value=ST.access; render(); return true; }
 
 // ---- Best times, per posted day ----
+// Every release running at any point on day d, including ones that started earlier or run past midnight
+function dayReleases(d){
+  const d0=rTime(d), d1=rTime(addDays(d,1));
+  return CTX.events.filter(e=>e.on<d1&&e.off>d0).sort((p,q)=>p.on-q.on).map(e=>{
+    const early=e.on<=d0, late=e.off>=d1, openHere=e.openEnd&&!late;
+    const span=early&&late?'all day':openHere?`${early?'midnight':rH(e.on)}–end not posted`:early?`until ${rH(e.off)}`:late?`from ${rH(e.on)}`:`${rH(e.on)}–${rH(e.off)}`;
+    return span+(RIVER.dams.length>1?' '+(e.fork==='both'?'both':e.fork==='west'?'West':'East'):''); });
+}
 function renderBest(a){
   const k=accessKnown(CTX,a); const now=CTX.now, mode=ST.mode;
   if(!k){ $('best').innerHTML='<p class="status">No schedule loaded, so no best times.</p>'; return; }
@@ -283,12 +291,12 @@ function renderBest(a){
   for(const d of days){ const {slots,wins}=dayWindowsL(CTX,a,d,mode), today=d===rDayKey(now);
     for(const s of slots) if(s.score!=null&&s.t+30*60e3>now&&(!best||s.score>best.score)) best=s;
     const shown=today?wins.filter(w=>w.end>now):wins;
-    const dayRel=CTX.events.filter(e=>rDayKey(e.on)===d).map(e=>`${rH(e.on)}–${e.openEnd?'?':rH(e.off)}${RIVER.dams.length>1?' '+(e.fork==='both'?'both':e.fork==='west'?'West':'East'):''}`);
+    const posted=today||k.end>+sunOn(d).rise-30*60e3, dayRel=posted?dayReleases(d):[];
     rows.push(`<div class="day"><div class="d">${today?'Today':rWd(rTime(d,12*60))}<small>${rDate(rTime(d,12*60)).replace(/^\w+, /,'')}</small></div><div>
-      <div class="wins">${shown.map(w=>`<span class="win ${w.cls}">${w.cls==='prime'?'★ ':''}${mode==='wade'?'Wade':'Fish'} ${rH(w.start)}–${rH(w.end)}</span>`).join('')||`<span class="win none">No good ${mode==='wade'?'wading':'fishing'} time ${today?'left today':'this day'}</span>`}</div>
+      <div class="wins">${shown.map(w=>`<span class="win ${w.cls}">${w.cls==='prime'?'★ ':''}${mode==='wade'?'Wade':'Fish'} ${rH(w.start)}–${rH(w.end)}</span>`).join('')||`<span class="win none">${posted?`No good ${mode==='wade'?'wading':'fishing'} time ${today?'left today':'this day'}`:'Schedule not posted yet'}</span>`}</div>
       <div class="strip" aria-hidden="true">${slots.map(s=>`<i style="background:${s.dark||s.unknown?'var(--line)':heatL(s.score)}" class="${now>=s.t&&now<s.t+30*60e3?'s-now':''}"></i>`).join('')}</div>
       <div class="strip rel" aria-hidden="true">${slots.map(s=>`<i class="${s.release?'s-high':''}"></i>`).join('')}</div>
-      <div class="meta">Releases (dam): <b>${dayRel.length?dayRel.join(', '):'none'}</b></div></div></div>`); }
+      <div class="meta">Releases (dam): <b>${!posted?'not posted yet':dayRel.length?dayRel.join(', '):'none'}</b></div></div></div>`); }
   const top=best?`<div class="bestTop"><span class="when">${rDayKey(best.t)===rDayKey(now)?'Today':rWd(best.t)} ${rT(best.t)}</span><span class="sc" style="background:${scoreCol(best.score)}">Score ${best.score}</span><button type="button" data-t="${best.t}">See this time</button></div>`:'<p class="status">No daylight hours left before the posted schedule ends.</p>';
   $('bestTitle').textContent=`Best time to ${mode==='wade'?'wade':'fish'} at ${a.name}`;
   $('best').innerHTML=top+`<div class="legend2"><span><i style="background:var(--good)"></i>Good</span><span><i style="background:var(--warn)"></i>So-so</span><span><i style="background:var(--bad)"></i>Poor</span><span><i style="background:var(--river)"></i>Release water here</span></div>`+rows.join('')+

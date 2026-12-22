@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id);
 const fmtT=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 // "Last checked 12:31 PM" (weekday added when the last check wasn't today)
 const lastChecked=()=>{if(!SCHED||!SCHED.updated) return 'Last checked: never'; const u=new Date(SCHED.updated); return 'Last checked '+(dayKey(u)===dayKey(new Date())?'':u.toLocaleDateString([], {weekday:'short'})+' ')+fmtT(u);};
-const fmtDT=d=>{const today=new Date();const tom=new Date(Date.now()+86400e3);
-  const day=d.toDateString()===today.toDateString()?'':d.toDateString()===tom.toDateString()?'Tmrw ':d.toLocaleDateString([], {weekday:'short'})+' ';
+const fmtDT=d=>{const today=new Date();
+  const day=d.toDateString()===today.toDateString()?'':d.toLocaleDateString([], {weekday:'short'})+' ';
   return day+fmtT(d)};
 const relH=d=>{const h=(d-Date.now())/H, a=Math.abs(h), v=a<1?Math.round(a*60)+' min':a.toFixed(1)+' h'; return h>=0?'in '+v:v+' ago'};
 function last(a){return a&&a.length?a[a.length-1]:null}

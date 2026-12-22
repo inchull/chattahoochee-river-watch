@@ -689,20 +689,22 @@ function rainNotes(ctx,T){
     } else out.push(['w',txt]);
   }
   const fc=FORECAST&&FORECAST.first;
-  if(fc&&fc.t>+ctx.now) out.push(['w',`Rain in the forecast from ${fmtDT(new Date(fc.t))} (up to ${fc.pop}% chance, National Weather Service). Scores don’t count stain from rain that hasn’t fallen yet; rain usually stains the river for 1 to 3 days.`]);
+  const dayT=t=>new Date(t).toLocaleDateString([], {weekday:'short'})+' '+fmtT(new Date(t)); // always name the day
+  if(fc&&fc.t>+ctx.now) out.push(['w',`Rain in the forecast from ${dayT(fc.t)} (${fc.pop0}% chance)${fc.likely>fc.t?`, likely from ${dayT(fc.likely)}`:''}${fc.pop>fc.pop0?`, peaking at ${fc.pop}% ${dayT(fc.popT)}`:''}, per the National Weather Service. Scores don’t count stain from rain that hasn’t fallen yet; rain usually stains the river for 1 to 3 days.`]);
   return out;
 }
 // National Weather Service hourly forecast for the river (Medlock). Checked at most once an hour.
 let FORECAST=null;
 async function loadForecast(){
-  try{ const c=JSON.parse(localStorage.getItem('nwsFc')||'null'); if(c&&Date.now()-c.at<H){ FORECAST=c; return; } }catch(e){}
+  try{ const c=JSON.parse(localStorage.getItem('nwsFc2')||'null'); if(c&&Date.now()-c.at<H){ FORECAST=c; return; } }catch(e){}
   try{
     const pt=await (await fetch('https://api.weather.gov/points/'+RIVER.nwsPoint)).json();
     const fc=await (await fetch(pt.properties.forecastHourly)).json();
     const per=(fc.properties.periods||[]).filter(p=>+new Date(p.endTime)>Date.now() && +new Date(p.startTime)<Date.now()+72*H);
     const wet=per.filter(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value||0)>=40);
-    FORECAST={at:Date.now(),first:wet.length?{t:Math.max(Date.now(),+new Date(wet[0].startTime)),pop:Math.max(...wet.map(p=>p.probabilityOfPrecipitation.value))}:null};
-    try{localStorage.setItem('nwsFc',JSON.stringify(FORECAST))}catch(e){}
+    const pp=p=>p.probabilityOfPrecipitation.value, lk=wet.find(p=>pp(p)>=60), top=wet.reduce((m,p)=>pp(p)>pp(m)?p:m,wet[0]);
+    FORECAST={at:Date.now(),first:wet.length?{t:Math.max(Date.now(),+new Date(wet[0].startTime)),pop0:pp(wet[0]),likely:lk?+new Date(lk.startTime):0,pop:pp(top),popT:+new Date(top.startTime)}:null};
+    try{localStorage.setItem('nwsFc2',JSON.stringify(FORECAST))}catch(e){}
   }catch(e){ console.warn('NWS forecast unavailable',e); }
 }
 

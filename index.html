@@ -10,9 +10,9 @@
 <link rel="icon" href="icon.svg?v=8" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=8" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
-<link rel="preload" href="js/core.js?v=20261218b" as="script">
-<link rel="preload" href="js/engine-full.js?v=20261218b" as="script">
-<link rel="preload" href="js/ui-full.js?v=20261218b" as="script">
+<link rel="preload" href="js/core.js?v=20261221" as="script">
+<link rel="preload" href="js/engine-full.js?v=20261221" as="script">
+<link rel="preload" href="js/ui-full.js?v=20261221" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -332,7 +332,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 <script>
 // Load the river config, then the app scripts in order (classic scripts sharing one global scope).
 (function(){
-  const V='?v=20261218b', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
+  const V='?v=20261221', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
   const fail=e=>{ document.getElementById('verdict').innerHTML='<span class="err">Couldn’t load the page</span>'; document.getElementById('verdictSub').textContent=e.message+'. Check your connection and tap reload.'; };
   const add=src=>new Promise((ok,no)=>{const s=document.createElement('script'); s.src=src+V; s.onload=ok; s.onerror=()=>no(new Error('Couldn’t load '+src)); document.body.appendChild(s);});
   fetch('rivers/chattahoochee.json'+V).then(r=>{ if(!r.ok) throw new Error('Couldn’t load the river settings (HTTP '+r.status+')'); return r.json(); })

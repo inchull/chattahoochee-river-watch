@@ -22,8 +22,8 @@ const rT=t=>tzf({hour:'numeric',minute:'2-digit'}).format(new Date(t));
 const rH=t=>rT(t).replace(':00','').replace(' ','').toLowerCase();
 const rWd=t=>tzf({weekday:'short'}).format(new Date(t));
 const rDate=t=>tzf({weekday:'short',month:'short',day:'numeric'}).format(new Date(t));
-// "3:00 PM", "Tmrw 3:00 PM", "Sat 3:00 PM" relative to now in the river's zone
-function rDT(t,now=Date.now()){ const k=rDayKey(t), n=rDayKey(now); return (k===n?'':k===addDays(n,1)?'Tmrw ':rWd(t)+' ')+rT(t); }
+// "3:00 PM" today, else "Sat 3:00 PM". No "tomorrow": it misreads next to a trip planned for another day
+function rDT(t,now=Date.now()){ const k=rDayKey(t), n=rDayKey(now); return (k===n?'':rWd(t)+' ')+rT(t); }
 // Sunrise/sunset for a river-zone day (core.js sun() reads the calendar day from a local Date, so build one)
 function sunOn(key){ const [y,m,d]=key.split('-').map(Number); return sun(new Date(y,m-1,d)); }
 

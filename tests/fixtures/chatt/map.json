@@ -17,6 +17,7 @@
   "https://api.weather.gov/points/33.9972,-84.2019": "nws-points.json",
   "https://api.weather.gov/gridpoints/FFC/57,98/forecast/hourly": "nws-hourly.json",
   "data/schedule.json": "schedule.json",
-  "data/morganfalls.json": "morganfalls.json"
+  "data/morganfalls.json": "morganfalls.json",
+  "data/baselines.json": "baselines.json"
  }
 }

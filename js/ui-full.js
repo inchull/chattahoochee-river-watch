@@ -3,44 +3,33 @@ const CHARTS={}, CHART_READ={chart:'readout',zchart:'zReadout'};
 
 
 // ---- Gauge data: cached, incremental, throttled ----
-// USGS posts new readings every 15 min. A full 31-day pull is ~1.8 MB, so it happens once per device;
-// after that a refresh asks USGS only for readings newer than what this browser already has (a few KB),
-// and never more often than once every 2 minutes.
-const CACHE_KEY='usgsCacheV4', MIN_GAP=2*60e3, FULL_DAYS=31;
+// The page keeps the last 5 full days plus today. USGS posts new readings every 15 min; a refresh asks only for
+// readings newer than what this browser already has (a few KB), and never more often than once every 2 minutes.
+const CACHE_KEY='usgsCacheV4', MIN_GAP=2*60e3, FULL_DAYS=5;
+const histStart=()=>{const d=new Date(); return +new Date(d.getFullYear(),d.getMonth(),d.getDate()-FULL_DAYS);};
 let DATA=null, lastFetch=0, inflight=null;
 function cacheLoad(){
   try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); if(!c) return null;
-    const S={}; for(const [k,arr] of Object.entries(c.S)) S[k]=arr.map(([t,v])=>({t:new Date(t),v}));
+    const cut=histStart(), S={}; for(const [k,arr] of Object.entries(c.S)) S[k]=arr.filter(p=>p[0]>=cut).map(([t,v])=>({t:new Date(t),v}));
     return {S,fetchedAt:c.fetchedAt};}catch(e){return null}
 }
 function cacheSave(S,fetchedAt){
   try{const o={}; for(const [k,arr] of Object.entries(S)) o[k]=arr.map(p=>[+p.t,p.v]);
     localStorage.setItem(CACHE_KEY,JSON.stringify({S:o,fetchedAt}));}catch(e){}
 }
-async function fetchUSGS(since){
-  const range=since?`startDT=${new Date(since).toISOString()}`:`period=P${FULL_DAYS}D`;
-  const base=`https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&${range}`;
-  const urls=[`${base}&sites=${SITES.dam}&parameterCd=00060`,`${base}&sites=${SITES.med}&parameterCd=00060,00065,63680,99407,00010,00045`,`${base}&sites=${SITES.atl}&parameterCd=00060,00065,63680,99407,00010`,
-    `${base}&sites=${SITES.buf},${SITES.pow}&parameterCd=63680`,`${base}&sites=${SITES.settles},${SITES.ros},${SITES.mfd}&parameterCd=00060`,`${base}&sites=${RAIN_SITES.filter(x=>x!==SITES.med).join(',')}&parameterCd=00045`];
-  const jsons=await Promise.all(urls.map(async u=>{const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json()}));
-  const S={};
-  for(const ts of jsons.flatMap(j=>j.value.timeSeries)){
-    const site=ts.sourceInfo.siteCode[0].value, p=ts.variable.variableCode[0].value;
-    const blk=ts.values.find(b=>b.value.length); if(!blk) continue;
-    S[site+':'+p]=blk.value.filter(v=>v.value!=='-999999').map(v=>({t:new Date(v.dateTime),v:+v.value}));
-  }
-  return S;
-}
+const USGS_GROUPS=[[[SITES.dam],'00060'],[[SITES.med],'00060,00065,63680,99407,00010,00045'],[[SITES.atl],'00060,00065,63680,99407,00010'],
+  [[SITES.buf,SITES.pow],'63680'],[[SITES.settles,SITES.ros,SITES.mfd],'00060'],[RAIN_SITES.filter(x=>x!==SITES.med),'00045']];
+const fetchUSGS=since=>usgsPull(USGS_GROUPS,since||histStart());
 function mergeSeries(old,add){
-  const cut=Date.now()-FULL_DAYS*86400e3, out={};
+  const cut=histStart(), out={};
   for(const k of new Set([...Object.keys(old),...Object.keys(add)])){
     const m=new Map(); for(const p of (old[k]||[])) m.set(+p.t,p); for(const p of (add[k]||[])) m.set(+p.t,p);
     out[k]=[...m.values()].filter(p=>+p.t>=cut).sort((a,b)=>a.t-b.t);
   }
   return out;
 }
-// Gauge history saved on this site once a day by scripts/snapshot_usgs.py. USGS can take 10-45 s to send 31 days,
-// so a first visit starts from this file and asks USGS only for what's newer.
+// Gauge history saved on this site once a day by scripts/snapshot_usgs.py: a first visit starts from this file
+// and asks USGS only for what's newer.
 async function snapLoad(){
   try{const r=await fetch('data/usgs.json'); if(!r.ok) return null; const j=await r.json();
     if(!(j.at<=Date.now())||j.at<Date.now()-3*86400e3) return null;
@@ -62,14 +51,14 @@ async function load(force){
   if(!DATA) $('verdict').textContent='Loading gauges…';
   inflight=(async()=>{
     try{
-      // Incremental only if the cache covers the window; overlap 1 h so late-posted readings are picked up
+      // Incremental only if the cache covers the window; overlap 3 h so late-posted readings are picked up
       const newest=DATA?newestT(DATA.S):0;
-      const fresh=DATA&&newest>Date.now()-3*86400e3 ? await fetchUSGS(newest-H) : await fetchUSGS(null);
+      const fresh=DATA&&newest>Date.now()-3*86400e3 ? await fetchUSGS(newest-3*H) : await fetchUSGS(null);
       const S=DATA&&newest>Date.now()-3*86400e3 ? mergeSeries(DATA.S,fresh) : mergeSeries({},fresh);
       lastFetch=Date.now(); DATA={S,fetchedAt:lastFetch}; HOLD=false; cacheSave(S,lastFetch); render(S);
     }catch(e){
       if(DATA){ if(HOLD){ HOLD=false; render(DATA.S); } $('updated').textContent=`Couldn’t reach USGS (${e.message}). Showing readings from ${fmtDT(new Date(lastFetch))}.`; }
-      else { $('verdict').innerHTML='<span class="err">Can’t reach USGS</span>'; $('verdictSub').textContent='waterservices.usgs.gov did not answer ('+e.message+'). Check your connection and tap Refresh.'; }
+      else { $('verdict').innerHTML='<span class="err">Can’t reach USGS</span>'; $('verdictSub').textContent='USGS did not answer ('+e.message+'). Check your connection and tap Refresh.'; }
     }finally{ inflight=null }
   })();
   return inflight;
@@ -119,7 +108,7 @@ function render(S){
   const turb=S[SITES.med+':63680']||[], ecoli=S[SITES.med+':99407']||[];
   const now=new Date();
   const st=last(medStage), dq=last(dam);
-  const base=medStage.length?pct(medStage.map(x=>x.v),0.1):null;
+  const base=lowOf('stage',SITES.med)??(medStage.length?pct(medStage.map(x=>x.v),0.1):null);
 
   // Release phase prediction
   const ev=analyzeRelease(dam); const e=last(ev);
@@ -160,7 +149,7 @@ function render(S){
     return `<li class="${cls}"><time>${fmtT(t)}</time><span>${txt} <span class="foot">${t.toDateString()!==now.toDateString()?t.toLocaleDateString([], {weekday:'short'})+' · ':''}${relH(t)}</span></span></li>`}).join('');
   LIVE_TL={status,html:$('timeline').innerHTML};
 
-  const atlSt=S[SITES.atl+':00065']||[], baseAtl=atlSt.length?pct(atlSt.map(x=>x.v),0.1):null;
+  const atlSt=S[SITES.atl+':00065']||[], baseAtl=lowOf('stage',SITES.atl)??(atlSt.length?pct(atlSt.map(x=>x.v),0.1):null);
   LAST={S,ev,base,baseAtl,now,condScore:0,R:[],phaseTxt:''};
 
   // Score, from conditions at the selected ramp
@@ -205,9 +194,7 @@ async function gaugeStage(site){
   if(have&&have.length) return have;
   const c=G48[site]; if(c&&Date.now()-c.at<10*60e3) return c.data;
   try{
-    const r=await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=${site}&parameterCd=00065`,{cache:'no-store'});
-    const j=await r.json(), blk=j.value.timeSeries[0]?.values.find(b=>b.value.length);
-    const data=blk?blk.value.filter(v=>v.value!=='-999999').map(v=>({t:new Date(v.dateTime),v:+v.value})):[];
+    const data=(await usgsPull([[[site],'00065']],Date.now()-48*H))[site+':00065']||[];
     G48[site]={at:Date.now(),data}; return data;
   }catch(e){ return null; }
 }
@@ -386,7 +373,7 @@ function driftControls(){
   $('dFrom').innerHTML=rampOptions(LAUNCHES.filter(x=>nextRamp(x)));
   $('dFrom').value=nextRamp(launch())?launch().id:'medlock';
   const now=new Date(), t=new Date(Math.ceil(+now/(15*60e3))*15*60e3);
-  $('dDay').value=dayKey(now); $('dDay').min=dayKey(new Date(+now-30*86400e3)); $('dDay').max=dayKey(horizon(launch()));
+  $('dDay').value=dayKey(now); $('dDay').min=dayKey(new Date(histStart())); $('dDay').max=dayKey(horizon(launch()));
   $('dTime').value=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
   for(const id of ['dFrom','dTo','dDay','dTime']) $(id).addEventListener('change',driftPage);
 }
@@ -476,10 +463,8 @@ function renderSeason(now){
 }
 
 async function loadSchedule(){
-  try{const r=await fetch('data/schedule.json',{cache:'no-store'}); if(!r.ok) throw 0; SCHED=await r.json();}
-  catch(e){SCHED=null}
-  try{const r=await fetch('data/morganfalls.json',{cache:'no-store'}); if(!r.ok) throw 0; MF=await r.json();}
-  catch(e){MF=null}
+  const get=f=>fetch('data/'+f,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  [SCHED,MF,LOWS]=await Promise.all([get('schedule.json'),get('morganfalls.json'),get('baselines.json')]);
 }
 function winHTML(w){return `<span class="win ${w.cls}">${w.cls==='prime'?'★ ':''}${TRIP.boat==='wade'?'Wade':'Launch'} ${fmtH(w.start)}–${fmtH(w.end)}</span>`}
 function stripHTML(slots,now){
@@ -605,7 +590,7 @@ function horizon(L){
 // Fish at uses two dropdowns (iPhone's calendar ignores min/max): days we have data for are pickable,
 // days whose release schedule isn't posted yet are listed but grayed out.
 function earliestData(){
-  const a=LAST&&LAST.S?(LAST.S[SITES.med+':00065']||[]):[]; return a.length?+a[0].t:Date.now()-30*86400e3;
+  const a=LAST&&LAST.S?(LAST.S[SITES.med+':00065']||[]):[]; return a.length?+a[0].t:histStart();
 }
 function syncWhen(){
   const now=Date.now(), h=+horizon(launch()), e=earliestData(), sel=$('tDayW'), tsel=$('tTimeW');
@@ -805,9 +790,9 @@ function renderWindows(){
   $('schedNote').innerHTML=(SCHED?`Corps schedule checked ${new Date(SCHED.updated).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}. `:'<span class="err">Couldn’t load the Corps schedule file.</span> Using live dam readings only; check the recording at '+RIVER.phones.corpsRecording+'. ')+
     `Each bar block is a launch time from ${launch().name} scored for your whole trip: ${tripDesc()}. Future hours assume today’s clarity, E. coli, and temperature hold. The Corps can change releases without notice.`;
 
-  // Log: newest first; 3 days shown, rest behind the toggle
+  // Log: newest first
   const rows=[];
-  for(let i=1;i<=30;i++){
+  for(let i=1;i<=FULL_DAYS;i++){
     const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i), k=dayKey(d), t0=+d, t1=t0+86400e3;
     const inDay=a=>(S[SITES.med+':'+a]||[]).filter(p=>+p.t>=t0&&+p.t<t1).map(p=>p.v);
     const tu=inDay('63680'), ec=inDay('99407'), rain=inDay('00045').reduce((a,b)=>a+b,0);
@@ -815,8 +800,7 @@ function renderWindows(){
     const ecMax=ec.length?Math.max(...ec):null;
     rows.push(dayRow(d,ctx,{isToday:false,meta:`Dam: <b>${relTxt(ev.filter(e=>dayKey(e.on)===k))}</b> · Turbidity max <b>${tu.length?Math.max(...tu):'–'}</b> FNU · E. coli max <b class="${ecMax>=235?'flag bad':''}">${ecMax??'–'}</b>${rain>0.1?` · Rain <b>${rain.toFixed(2)}"</b>`:''}`}));
   }
-  const open=$('logMore')&&$('logMore').open;
-  $('log').innerHTML=rows.slice(0,3).join('')+(rows.length>3?`<details id="logMore"${open?' open':''}><summary><span class="chev" aria-hidden="true">▾</span> <span class="more">Show ${rows.length-3} more days</span><span class="less">Show fewer</span></summary>${rows.slice(3).join('')}</details>`:'');
+  $('log').innerHTML=rows.join('');
   $('logNote').textContent=(launch().id==='medlock'
     ? 'Launch scores for Medlock Bridge from what the Medlock gauge actually recorded.'
     : `Launch scores for ${launch().name} from the actual dam release times, timed to this ramp, plus clarity, E. coli and temperature measured at Medlock.`)

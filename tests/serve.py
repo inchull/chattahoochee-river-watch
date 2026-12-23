@@ -3,6 +3,7 @@ tests/harness/freeze.js injected at the top of <head> (frozen clock + fixture ne
     /usr/bin/python3 -I tests/serve.py [port]"""
 import sys, pathlib, functools, http.server
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+http.server.ThreadingHTTPServer.request_queue_size = 128  # Chrome opens many connections at once
 INJECT = b'<head>\n<script src="/tests/harness/freeze.js"></script>'
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

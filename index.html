@@ -10,10 +10,11 @@
 <link rel="icon" href="icon.svg?v=8" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png?v=8" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
-<link rel="preload" href="js/core.js?v=20261222" as="script">
-<link rel="preload" href="js/engine-full.js?v=20261222" as="script">
-<link rel="preload" href="js/ui-full.js?v=20261222" as="script">
+<link rel="preload" href="js/core.js?v=20261223" as="script">
+<link rel="preload" href="js/engine-full.js?v=20261223" as="script">
+<link rel="preload" href="js/ui-full.js?v=20261223" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://api.waterdata.usgs.gov" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: single tall column, phone-first. Summary verdict up top, then release timeline, then gauges, then season notes. */
@@ -197,12 +198,6 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 .tripctl select:focus-visible{outline:2px solid var(--river);outline-offset:1px}
 .strip.rel{height:3px;margin-top:2px;background:transparent}
 .strip.rel .s-high{background:var(--river)}
-#logMore summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0 2px;border-top:1px solid var(--line);color:var(--river);font-weight:600;font-size:13px}
-#logMore summary::-webkit-details-marker{display:none}
-#logMore .chev{display:inline-block;font-size:18px;line-height:1;transition:transform .2s}
-#logMore[open] .chev{transform:rotate(180deg)}
-#logMore .less{display:none}#logMore[open] .less{display:inline}#logMore[open] .more{display:none}
-#logMore[open] summary{order:2}
 .legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:2px 0 6px}
 .legend2 i{display:inline-block;width:10px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .mono{font-family:var(--f-mono)}
@@ -319,7 +314,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 
   <p class="foot">Data: USGS gauges <a href="https://waterdata.usgs.gov/monitoring-location/02335000/" target="_blank" rel="noopener">02335000 Norcross/Medlock</a>, <a href="https://waterdata.usgs.gov/monitoring-location/02334430/" target="_blank" rel="noopener">02334430 Buford Dam</a>, <a href="https://waterdata.usgs.gov/monitoring-location/02334653/" target="_blank" rel="noopener">02334653 Settles Bridge</a>. E. coli is the USGS BacteriALERT estimate from turbidity, not a lab count. Planned release schedule: call the Corps at <span class="mono">770-945-1466</span> or <span class="mono">855-326-3569</span>. Releases can start without warning. Check GA DNR for current regulations.<br><span id="updated"></span></p>
   <section class="panel">
-    <h2>Past 30 days</h2>
+    <h2>Past 5 days</h2>
     <p class="foot" id="logNote"></p>
     <div id="log"></div>
   </section>
@@ -332,7 +327,7 @@ th{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;le
 <script>
 // Load the river config, then the app scripts in order (classic scripts sharing one global scope).
 (function(){
-  const V='?v=20261222', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
+  const V='?v=20261223', JS=['js/core.js','js/engine-full.js','js/ui-full.js'];
   const fail=e=>{ document.getElementById('verdict').innerHTML='<span class="err">Couldn’t load the page</span>'; document.getElementById('verdictSub').textContent=e.message+'. Check your connection and tap reload.'; };
   const add=src=>new Promise((ok,no)=>{const s=document.createElement('script'); s.src=src+V; s.onload=ok; s.onerror=()=>no(new Error('Couldn’t load '+src)); document.body.appendChild(s);});
   fetch('rivers/chattahoochee.json'+V).then(r=>{ if(!r.ok) throw new Error('Couldn’t load the river settings (HTTP '+r.status+')'); return r.json(); })

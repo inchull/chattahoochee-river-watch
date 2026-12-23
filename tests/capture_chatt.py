@@ -12,7 +12,7 @@ UA = {"User-Agent": "Mozilla/5.0 (river-watch test fixture capture)"}
 SITES = dict(dam='02334430', settles='02334653', med='02335000', atl='02336000', buf='02334500', pow='02335880', ros='02335450', mfd='02335815')
 RAIN = ['02335000', '02334885', '02335350', '02335700', '02335810', '02335880']
 GAUGES = ['02334430', '02334500', '02334653', '02335000', '02335450', '02335815', '02336000']
-base = "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P31D"
+base = "https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P6D"
 urls = [f"{base}&sites={SITES['dam']}&parameterCd=00060",
         f"{base}&sites={SITES['med']}&parameterCd=00060,00065,63680,99407,00010,00045",
         f"{base}&sites={SITES['atl']}&parameterCd=00060,00065,63680,99407,00010",
@@ -46,9 +46,10 @@ for i, u in enumerate(urls):
     get(u, f"usgs-{i:02d}.json")
 pt = get("https://api.weather.gov/points/33.9972,-84.2019", "nws-points.json", "application/geo+json")
 get(pt["properties"]["forecastHourly"], "nws-hourly.json", "application/geo+json")
-for f in ("schedule.json", "morganfalls.json"):
+for f in ("schedule.json", "morganfalls.json", "baselines.json"):
     shutil.copy(ROOT / "data" / f, OUT / f)
 m["data/schedule.json"] = "schedule.json"
 m["data/morganfalls.json"] = "morganfalls.json"
+m["data/baselines.json"] = "baselines.json"
 (OUT / "map.json").write_text(json.dumps({"now": now, "files": m}, indent=1))
 print("captured", len(m), "responses; frozen now =", now)

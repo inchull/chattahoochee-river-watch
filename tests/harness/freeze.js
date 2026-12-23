@@ -22,8 +22,25 @@
   const ce=console.error.bind(console); console.error=(...a)=>{ note('console.error: '+a.join(' ')); ce(...a); };
   window.__fixtureMisses=[]; const MISS=(q.get('miss')||'').split(',').filter(Boolean);
   const real=window.fetch.bind(window);
+  // USGS requests carry a start time, so they are answered by gauge and parameter from the saved responses:
+  // CSV for the newer service, JSON for the older one. usgs=old makes the newer service fail (backup path).
+  function usgs(url){
+    const u=new URL(url), neu=u.hostname==='api.waterdata.usgs.gov', g=k=>(u.searchParams.get(k)||'').split(',');
+    if(neu&&q.get('usgs')==='old') return new Response('down',{status:503});
+    const sites=g(neu?'monitoring_location_id':'sites').map(x=>x.replace('USGS-','')), ps=g(neu?'parameter_code':'parameterCd');
+    const from=RealDate.parse(neu?u.searchParams.get('time').split('/')[0]:u.searchParams.get('startDT')), seen=new Set(), out=[];
+    for(const f of new Set(Object.entries(MAP.files).filter(([k])=>k.includes('waterservices')).map(e=>e[1])))
+      for(const t of JSON.parse(sync('/tests/fixtures/'+fx+'/'+f).responseText).value.timeSeries){
+        const s=t.sourceInfo.siteCode[0].value, p=t.variable.variableCode[0].value;
+        if(!sites.includes(s)||!ps.includes(p)||seen.has(s+p)) continue; seen.add(s+p);
+        out.push({...t,values:t.values.map(b=>({...b,value:b.value.filter(v=>RealDate.parse(v.dateTime)>=from)}))}); }
+    if(!neu) return new Response(JSON.stringify({value:{timeSeries:out}}));
+    return new Response('x,y,monitoring_location_id,parameter_code,time,value\n'+out.flatMap(t=>t.values.flatMap(b=>b.value.map(v=>
+      `,,USGS-${t.sourceInfo.siteCode[0].value},${t.variable.variableCode[0].value},${new RealDate(v.dateTime).toISOString().replace('T',' ').replace('.000Z','+00:00')},${v.value}`))).join('\n'));
+  }
   window.fetch=function(input){
     const url=typeof input==='string'?input:input.url;
+    if(/^https:\/\/(api\.waterdata|waterservices)\.usgs\.gov\//.test(url)) return Promise.resolve().then(()=>usgs(url));
     // Page-relative paths ("data/schedule.json", "../data/dams/x.json") are matched by their repo path.
     const abs=new URL(url,location.href), rel=abs.origin===location.origin?abs.pathname.replace(/^\/__h\//,'').replace(/^\//,''):null;
     const file=MAP.files[url]||(rel&&MAP.files[rel]);

@@ -190,6 +190,10 @@ function rainEvents(S,now){
 // Clean-water level: the river clears overnight between releases, so use the low end of the daily lows
 // (20th percentile of the last 14 days' minimums). A plain percentile of all readings counts stained
 // release afternoons and storm days and reads about 1 FNU high.
+// scripts/snapshot_usgs.py works this out daily from 14 days (data/baselines.json) so phones only load 5 days of
+// readings; the function below covers for that file with whatever is loaded.
+let LOWS=null;
+const lowOf=(kind,site)=>LOWS&&LOWS.at<=Date.now()&&LOWS.at>Date.now()-5*86400e3?LOWS[kind]?.[site]??null:null;
 function cleanTurb(pts,fallback){
   const lo=new Map(), n=new Map();
   for(const p of pts){ const k=dayKey(new Date(p.t)); lo.set(k,Math.min(lo.get(k)??Infinity,p.v)); n.set(k,(n.get(k)||0)+1); }
@@ -200,7 +204,7 @@ function gaugeStates(S,rel,now,rain){
   const out=[];
   for(const g of TURB_GAUGES){
     const a=S[g.site+':63680']||[], last=a[a.length-1]; if(!last||+now-+last.t>3*H) continue;
-    const wk=a.filter(p=>+p.t>+now-14*86400e3), clean=cleanTurb(wk,last.v);
+    const wk=a.filter(p=>+p.t>+now-14*86400e3), clean=lowOf('clean',g.site)??cleanTurb(wk,last.v);
     let modeled=0; if(g.pool==='upper') for(const r of rel) if(+last.t>+r.on && +last.t<+relOff(r)+30*H) modeled+=relTurb(r,g.km,+last.t,'');
     const resid=Math.max(0,last.v-clean-modeled), T0=+last.t;
     const st=rain.length?rain[rain.length-1]:null;

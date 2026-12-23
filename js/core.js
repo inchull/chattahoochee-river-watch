@@ -30,3 +30,41 @@ const fmtH=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit
 const pad2=n=>String(n).padStart(2,'0');
 const toLocalInput=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const dayStart=t=>{const d=new Date(t); return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+
+// ---- USGS readings ----
+// groups: [[sites...], 'param,param'] pairs. Returns {"site:param":[{t:Date,v}]} for readings since `since` (ms).
+// USGS's newer service answers one combined request in about a second; the older one takes 4-40 s, so it is only the backup.
+async function usgsPull(groups,since){
+  const want=new Set(groups.flatMap(([ss,ps])=>ss.flatMap(s=>ps.split(',').map(p=>s+':'+p))));
+  const iso=new Date(since).toISOString().replace(/\.\d+Z$/,'Z');
+  try{ return await usgsNew(want,iso); }catch(e){ return usgsOld(groups,iso); }
+}
+async function usgsNew(want,iso){
+  const uniq=i=>[...new Set([...want].map(k=>k.split(':')[i]))], LIM=50000;
+  const url='https://api.waterdata.usgs.gov/ogcapi/v0/collections/continuous/items?f=csv&skipGeometry=true&properties=monitoring_location_id,parameter_code,time,value'+
+    `&limit=${LIM}&monitoring_location_id=${uniq(0).map(s=>'USGS-'+s).join(',')}&parameter_code=${uniq(1).join(',')}&time=${iso}/..`;
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),8000); let txt;
+  try{ const r=await fetch(url,{cache:'no-store',signal:ctl.signal}); if(!r.ok) throw new Error('HTTP '+r.status); txt=await r.text(); }finally{ clearTimeout(tm); }
+  const rows=txt.trim().split(/\r?\n/).map(l=>l.split(',')), h=rows.shift();
+  const [cs,cp,ct,cv]=['monitoring_location_id','parameter_code','time','value'].map(n=>h.indexOf(n));
+  if(Math.min(cs,cp,ct,cv)<0||!rows.length||rows.length>=LIM) throw new Error('unexpected USGS answer');
+  const by={};
+  for(const r of rows){ const k=r[cs].replace('USGS-','')+':'+r[cp]; if(!want.has(k)||!r[cv]||!isFinite(r[cv])||+r[cv]===-999999) continue;
+    const t=Date.parse(r[ct].replace(' ','T')), m=by[k]||(by[k]=new Map()); m.has(t)?m.get(t).push(+r[cv]):m.set(t,[+r[cv]]); }
+  // E. coli comes as the estimate plus two pairs of lower/upper bounds; the middle value is the estimate.
+  // An even count means a bound is missing, so skip that time.
+  const S={};
+  for(const [k,m] of Object.entries(by)) S[k]=[...m].filter(([,v])=>v.length%2).sort((a,b)=>a[0]-b[0]).map(([t,v])=>({t:new Date(t),v:v.sort((a,b)=>a-b)[v.length>>1]}));
+  return S;
+}
+async function usgsOld(groups,iso){
+  const js=await Promise.all(groups.map(async([ss,ps])=>{
+    const r=await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&startDT=${iso}&sites=${ss.join(',')}&parameterCd=${ps}`,{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }));
+  const S={};
+  for(const ts of js.flatMap(j=>j.value.timeSeries)){
+    const blk=ts.values.find(b=>b.value.length); if(!blk) continue;
+    S[ts.sourceInfo.siteCode[0].value+':'+ts.variable.variableCode[0].value]=blk.value.filter(v=>v.value!=='-999999').map(v=>({t:new Date(v.dateTime),v:+v.value}));
+  }
+  return S;
+}

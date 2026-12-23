@@ -65,16 +65,10 @@ function buildRiverCtx(river,loaded,gauges,now){
 // ---- USGS gauges (browser-direct, CORS allowed): last 2 days of every configured parameter ----
 async function loadGauges(river){
   const G=river.gauges||[]; if(!G.length) return {};
-  const params=[...new Set(G.flatMap(g=>g.params))].join(','), sites=G.map(g=>g.site).join(',');
+  const params=[...new Set(G.flatMap(g=>g.params))].join(',');
   try{
-    const r=await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&siteStatus=all&period=P2D&sites=${sites}&parameterCd=${params}`,{cache:'no-store'});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const j=await r.json(), S={};
-    for(const ts of j.value.timeSeries){
-      const site=ts.sourceInfo.siteCode[0].value, p=ts.variable.variableCode[0].value;
-      const blk=ts.values.find(b=>b.value.length); if(!blk) continue;
-      S[site+':'+p]=blk.value.filter(v=>v.value!=='-999999').map(v=>({t:Date.parse(v.dateTime),v:+v.value}));
-    }
+    const S=await usgsPull([[G.map(g=>g.site),params]],Date.now()-48*HR);
+    for(const k in S) S[k]=S[k].map(p=>({t:+p.t,v:p.v}));
     return S;
   }catch(e){ return {error:e.message||String(e)}; }
 }

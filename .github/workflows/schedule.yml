@@ -42,6 +42,9 @@ jobs:
       - name: Duke Energy (Tuckasegee West and East Fork)
         run: python3 -I scripts/scrape_duke.py
         continue-on-error: true
+      - name: Gauge history (USGS, at most once a day)
+        run: python3 -I scripts/snapshot_usgs.py
+        continue-on-error: true
       - name: Commit if changed
         if: always()
         run: |

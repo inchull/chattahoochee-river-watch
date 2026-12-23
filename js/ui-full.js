@@ -39,21 +39,36 @@ function mergeSeries(old,add){
   }
   return out;
 }
+// Gauge history saved on this site once a day by scripts/snapshot_usgs.py. USGS can take 10-45 s to send 31 days,
+// so a first visit starts from this file and asks USGS only for what's newer.
+async function snapLoad(){
+  try{const r=await fetch('data/usgs.json'); if(!r.ok) return null; const j=await r.json();
+    if(!(j.at<=Date.now())||j.at<Date.now()-3*86400e3) return null;
+    const S={}; for(const [k,[t0,dt,v]] of Object.entries(j.S)){ let t=t0; S[k]=v.map((x,i)=>({t:new Date((t+=dt[i])*60e3),v:x})); }
+    return {S,fetchedAt:j.at};}catch(e){return null}
+}
+const newestT=S=>Math.max(0,...Object.values(S).map(a=>a.length?+a[a.length-1].t:0));
+// HOLD: the readings on hand are over 90 min old and newer ones are on the way, so don't show a "now" score from them.
+let HOLD=false, starting=false;
 async function load(force){
-  if(inflight) return inflight;
-  if(!DATA){ const c=cacheLoad(); if(c){ DATA=c; lastFetch=c.fetchedAt; render(DATA.S); } }
+  if(inflight||starting) return inflight;
+  if(!DATA){
+    let c=cacheLoad();
+    if(!c||newestT(c.S)<Date.now()-3*86400e3){ starting=true; c=await snapLoad()||c; starting=false; }
+    if(c){ DATA=c; lastFetch=c.fetchedAt; HOLD=newestT(c.S)<Date.now()-90*60e3; render(DATA.S); }
+  }
   const age=Date.now()-lastFetch;
   if(DATA && age<MIN_GAP){ if(force) $('updated').textContent=`Up to date. Checked USGS ${Math.max(1,Math.round(age/1000))} s ago; new readings arrive every 15 min.`; return; }
   if(!DATA) $('verdict').textContent='Loading gauges…';
   inflight=(async()=>{
     try{
       // Incremental only if the cache covers the window; overlap 1 h so late-posted readings are picked up
-      const newest=DATA?Math.max(...Object.values(DATA.S).map(a=>a.length?+a[a.length-1].t:0)):0;
+      const newest=DATA?newestT(DATA.S):0;
       const fresh=DATA&&newest>Date.now()-3*86400e3 ? await fetchUSGS(newest-H) : await fetchUSGS(null);
       const S=DATA&&newest>Date.now()-3*86400e3 ? mergeSeries(DATA.S,fresh) : mergeSeries({},fresh);
-      lastFetch=Date.now(); DATA={S,fetchedAt:lastFetch}; cacheSave(S,lastFetch); render(S);
+      lastFetch=Date.now(); DATA={S,fetchedAt:lastFetch}; HOLD=false; cacheSave(S,lastFetch); render(S);
     }catch(e){
-      if(DATA){ $('updated').textContent=`Couldn’t reach USGS (${e.message}). Showing readings from ${fmtDT(new Date(lastFetch))}.`; }
+      if(DATA){ if(HOLD){ HOLD=false; render(DATA.S); } $('updated').textContent=`Couldn’t reach USGS (${e.message}). Showing readings from ${fmtDT(new Date(lastFetch))}.`; }
       else { $('verdict').innerHTML='<span class="err">Can’t reach USGS</span>'; $('verdictSub').textContent='waterservices.usgs.gov did not answer ('+e.message+'). Check your connection and tap Refresh.'; }
     }finally{ inflight=null }
   })();
@@ -63,35 +78,48 @@ async function load(force){
 
 
 
-let LIVE_TILES='', TILE_NOW=false;
-// Tiles for a picked Fish-at time: Medlock conditions projected (or measured, if in the past) for that time
-function projTiles(ctx,T,pj){
-  const fc=pj!=='measured', tag=fc?'<span class="fcTag">Forecast</span>':'<span class="fcTag">Measured</span>';
-  const tile=(k,v,u,cls,x)=>`<div class="tile${fc?' fc':''}"><div class="k">${k}</div><div class="v">${v}<small> ${u}</small></div><div class="s"><i class="dot ${cls}"></i>${x}</div>${tag}</div>`;
-  const st=stateAt(MED_KM,T,ctx)||{}, q=gaugeQ(SITES.med,T,ctx), dq=damQ(T,ctx), w=st.water;
-  const wc=w==='low'?'g':w==='falling'||w==='caution'?'w':'b', tf=st.tf, tu=st.turb!=null?Math.round(st.turb*10)/10:null, ec=st.ec!=null?Math.round(st.ec):null;
-  const whenTxt=`${new Date(T).toLocaleDateString([], {weekday:'short'})} ${fmtT(new Date(T))}`;
-  $('tilesBar').hidden=false; $('tilesFc').textContent=`${fc?'Forecast':'Measured'} ${whenTxt}`;
-  $('tilesNow').setAttribute('aria-pressed',String(TILE_NOW)); $('tilesFc').setAttribute('aria-pressed',String(!TILE_NOW));
-  if(TILE_NOW){ $('tilesNote').textContent='Live Medlock readings right now, not for the time you picked.'; $('tiles').innerHTML=LIVE_TILES; return; }
-  $('tilesNote').textContent=`${fc?'Forecast':'Measured'} Medlock conditions for ${whenTxt}, not live readings.`;
-  $('tiles').innerHTML=[
-    tile('Medlock water',w?{low:'Low',falling:'Dropping',caution:'Rising',high:'High'}[w]:'–','',wc,w?{low:'Normal low water',falling:'Settling after a release',caution:'Release arriving',high:'Release water'}[w]:''),
-    tile('Medlock flow',q?fmtQ(q.v,q.est).replace(/^about /,''):'–','cfs',wc,dq?'Dam '+(Math.round(dq/10)*10).toLocaleString()+' cfs':''),
+let TILE_NOW=false;
+// Condition tiles for the selected ramp at time T (null = now). Stage is only measured at Medlock, so other ramps
+// show the water level in words; their numbers are estimated from the gauges on either side.
+function tilesHTML(ctx,T,tag){
+  const L=launch(), nm=SHORT[L.id]||L.name, live=T==null, t=live?+ctx.now:T, S=ctx.S, med=live&&L.id==='medlock';
+  const tile=(k,v,u,cls,x)=>`<div class="tile${tag==='Estimated'?' fc':''}"><div class="k">${k}</div><div class="v">${v}<small> ${u}</small></div><div class="s"><i class="dot ${cls}"></i>${x}</div>${tag?`<span class="fcTag">${tag}</span>`:''}</div>`;
+  const st=stateAt(L.km,t,ctx)||{}, w=st.water, wc=w==='low'?'g':w==='falling'||w==='caution'?'w':'b';
+  const lm=med?last(S[SITES.med+':00065']):null, lq=med?last(S[SITES.med+':00060']):null;
+  const q=lq?{v:lq.v,est:false}:flowAt(L.km,t,ctx), ld=live?last(S[SITES.dam+':00060']):null, dq=ld?ld.v:damQ(t,ctx);
+  const tu=st.turb!=null?Math.round(st.turb*10)/10:null, ec=st.ec!=null?Math.round(st.ec):null, tf=st.tf;
+  const long=w?{low:'Normal low water',falling:'Settling after a release',caution:'Release arriving',high:'Release water'}[w]:'';
+  return [
+    lm?tile(nm+' stage',lm.v.toFixed(2),'ft',wc,long):tile(nm+' water',w?{low:'Low',falling:'Dropping',caution:'Rising',high:'High'}[w]:'–','',wc,long),
+    tile(nm+' flow',q?fmtQ(q.v,q.est):'–','cfs',wc,dq?'Dam '+(ld?Math.round(dq):Math.round(dq/10)*10).toLocaleString()+' cfs':''),
     tile('Turbidity',tu??'–','FNU',tu==null?'':turbBand(tu).c,tu==null?'':turbBand(tu).name),
     tile('E. coli est.',ec??'–','/100mL',ec==null?'':ec<235?'g':ec<1000?'w':'b',ec==null?'':ec<235?'Under 235':'Over 235'),
     tile('Water temp',tf!=null?tf.toFixed(0):'–','°F',tf==null?'':tf<=65&&tf>=45?'g':tf>68?'b':'w',tf==null?'':tf<45?'Cold for trout':tf<=65?'Trout range':tf<=68?'Getting warm':'Too warm')
   ].join('');
 }
+// "Now" tiles. Away from Medlock, say the numbers are estimates.
+const estNote=L=>L.id==='medlock'?'':` Estimated for ${L.name} from the nearest USGS gauges.`;
+function nowTiles(ctx){
+  const n=estNote(launch()).trim();
+  $('tilesBar').hidden=!n; $('tilesTabs').hidden=true; $('tilesNote').textContent=n;
+  $('tiles').innerHTML=tilesHTML(ctx,null,launch().id==='medlock'?'':'Estimated');
+}
+// Tiles for a picked Fish-at time. Only a past time at Medlock is an actual gauge reading; all else is estimated.
+function projTiles(ctx,T,pj){
+  const L=launch(), word=pj==='measured'?'Measured':'Estimated';
+  const whenTxt=`${new Date(T).toLocaleDateString([], {weekday:'short'})} ${fmtT(new Date(T))}`;
+  $('tilesBar').hidden=false; $('tilesTabs').hidden=false; $('tilesFc').textContent=`${word} ${whenTxt}`;
+  $('tilesNow').setAttribute('aria-pressed',String(TILE_NOW)); $('tilesFc').setAttribute('aria-pressed',String(!TILE_NOW));
+  if(TILE_NOW){ $('tilesNote').textContent=`${L.name} right now, not for the time you picked.${estNote(L)}`; $('tiles').innerHTML=tilesHTML(ctx,null,launch().id==='medlock'?'':'Estimated'); return; }
+  $('tilesNote').textContent=`${word} ${L.name} conditions for ${whenTxt}, not live readings.`;
+  $('tiles').innerHTML=tilesHTML(ctx,T,word);
+}
 function render(S){
-  const dam=S[SITES.dam+':00060']||[], medStage=S[SITES.med+':00065']||[], medQ=S[SITES.med+':00060']||[];
+  const dam=S[SITES.dam+':00060']||[], medStage=S[SITES.med+':00065']||[];
   const turb=S[SITES.med+':63680']||[], ecoli=S[SITES.med+':99407']||[];
-  const tempC=S[SITES.med+':00010']||[], rain=S[SITES.med+':00045']||[], settles=S[SITES.settles+':00065']||[];
   const now=new Date();
-  const st=last(medStage), q=last(medQ), tu=last(turb), ec=last(ecoli), tc=last(tempC), dq=last(dam);
+  const st=last(medStage), dq=last(dam);
   const base=medStage.length?pct(medStage.map(x=>x.v),0.1):null;
-  const rain24=rain.filter(x=>x.t>now-24*H).reduce((a,b)=>a+b.v,0);
-  const tempF=tc?tc.v*9/5+32:null;
 
   // Release phase prediction
   const ev=analyzeRelease(dam); const e=last(ev);
@@ -132,7 +160,13 @@ function render(S){
     return `<li class="${cls}"><time>${fmtT(t)}</time><span>${txt} <span class="foot">${t.toDateString()!==now.toDateString()?t.toLocaleDateString([], {weekday:'short'})+' · ':''}${relH(t)}</span></span></li>`}).join('');
   LIVE_TL={status,html:$('timeline').innerHTML};
 
-  // Score
+  const atlSt=S[SITES.atl+':00065']||[], baseAtl=atlSt.length?pct(atlSt.map(x=>x.v),0.1):null;
+  LAST={S,ev,base,baseAtl,now,condScore:0,R:[],phaseTxt:''};
+
+  // Score, from conditions at the selected ramp
+  const here=stateAt(LP.km,+now,buildCtx())||{}, tu=here.turb!=null?{v:Math.round(here.turb*10)/10}:null, ec=here.ec!=null?{v:Math.round(here.ec)}:null, tempF=here.tf;
+  // Below Morgan Falls the Atlanta gauge says what the water is doing; the Buford timing model doesn't apply there
+  if(LP.km>=59&&here.water&&!(here.water==='low'&&phase==='incoming')) phase={low:'low',falling:'falling',caution:'rising',high:'high'}[here.water];
   let score=100, R=[];
   const add=(cls,txt,pen)=>{R.push([cls,txt]);score-=pen};
   ({low:()=>add('g','Low, stable water. Best wading and drifting conditions.',0),
@@ -157,22 +191,9 @@ function render(S){
   score=Math.max(0,Math.min(100,score));
   const phaseTxt={low:`Low water at ${where}.`,incoming:'Release heading downstream.',rising:'Release arriving.',high:'Release water at the ramp.',falling:'Release water dropping out.'}[phase];
 
-  // Tiles
-  const phaseCls=phase==='low'?'g':phase==='falling'||phase==='incoming'?'w':'b';
-  const tile=(k,v,u,cls,s)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}<small> ${u}</small></div><div class="s"><i class="dot ${cls}"></i>${s}</div></div>`;
-  $('tiles').innerHTML=[
-    tile('Medlock stage',st?st.v.toFixed(2):'–','ft',phaseCls,{low:'Low water',incoming:'Release coming',rising:'Rising',high:'High water',falling:'Dropping'}[phase]),
-    tile('Medlock flow',q?Math.round(q.v).toLocaleString():'–','cfs',phaseCls,dq?'Dam '+Math.round(dq.v).toLocaleString()+' cfs':''),
-    tile('Turbidity',tu?tu.v:'–','FNU',!tu?'':turbBand(tu.v).c,!tu?'':turbBand(tu.v).name),
-    tile('E. coli est.',ec?ec.v:'–','/100mL',!ec?'':ec.v<235?'g':ec.v<1000?'w':'b',!ec?'':ec.v<235?'Under 235':'Over 235'),
-    tile('Water temp',tempF!=null?tempF.toFixed(0):'–','°F',tempF==null?'':tempF<=65&&tempF>=45?'g':tempF>68?'b':'w',tempF==null?'':tempF<45?'Cold for trout':tempF<=65?'Trout range':tempF<=68?'Getting warm':'Too warm')
-  ].join('');
-
-  LIVE_TILES=$('tiles').innerHTML;
   drawChart(medStage,dam,turb,ecoli,now);
   setTimeout(()=>drawRampChart('chart'),0);
-  const atlSt=S[SITES.atl+':00065']||[], baseAtl=atlSt.length?pct(atlSt.map(x=>x.v),0.1):null;
-  LAST={S,ev,base,baseAtl,now,condScore:score,R,phaseTxt};
+  Object.assign(LAST,{condScore:score,R,phaseTxt});
   renderWindows();
   renderSeason(now);
   $('updated').textContent='Updated '+fmtDT(now)+(st?' · latest Medlock reading '+fmtT(st.t):'');
@@ -536,7 +557,7 @@ function projTimeline(ctx,T){
 function flowLine(ctx,T,tr){
   const L=launch(), q=flowAt(L.km,T,ctx); if(!q) return null;
   const st=stateAt(L.km,T,ctx), dq=gaugeQ(SITES.dam,T,ctx);
-  let t=`Flow about ${fmtQ(q.v,q.est)} cfs at ${SHORT[L.id]||L.name} when you ${TRIP.boat==='wade'?'start':'launch'} (${q.est?'projected':'measured'})`;
+  let t=`Flow about ${fmtQ(q.v,q.est)} cfs at ${SHORT[L.id]||L.name} when you ${TRIP.boat==='wade'?'start':'launch'} (${q.est?'estimated':'measured'})`;
   const to=tr&&tr.flags&&tr.flags.drift&&tr.fEnd?LAUNCHES.find(x=>x.name===tr.flags.to):null;
   const end=tr&&tr.fEnd, qe=end?flowAt(to?to.km:L.km,end,ctx):null;
   if(qe&&Math.abs(qe.v-q.v)>=Math.max(150,0.1*q.v)) t+=`, about ${fmtQ(qe.v,qe.est)} cfs ${to?`at ${SHORT[to.id]||to.name} when you take out`:`when you’re ${TRIP.boat==='wade'?'done':'back'}`}`;
@@ -544,7 +565,7 @@ function flowLine(ctx,T,tr){
   return [st?(st.water==='low'?'g':st.water==='high'?'b':'w'):'g',t+'.'];
 }
 function renderProjected(ctx,T){
-  const L=launch(), sunT=sun(new Date(T)), past=T<Date.now(), PJ=past?'Looking back at':'Projected for', pj=past?'measured':'projected';
+  const L=launch(), sunT=sun(new Date(T)), past=T<Date.now(), PJ=past?'Looking back at':'Projected for', pj=past&&L.id==='medlock'?'measured':'estimated';
   projTiles(ctx,T,pj);
   if(closedAt(T,sunT)){ projTimeline(ctx,T); return renderClosed(T,sunT,L,true); }
   const tr=tripScore(T,ctx,sunT), f=fishQ(T,L.km,ctx,sunT), st=stateAt(L.km,T,ctx);
@@ -631,7 +652,14 @@ function whenControls(){
 }
 function renderVerdict(ctx){
   if(FISH_AT) return renderProjected(ctx,FISH_AT);
-  if(LIVE_TILES){ $('tiles').innerHTML=LIVE_TILES; $('tilesBar').hidden=true; }
+  if(HOLD){
+    const l=last(LAST.S[SITES.med+':00065']);
+    $('score').style.borderColor=''; $('score').innerHTML='--<span>SCORE</span>';
+    $('verdict').textContent='Getting the latest readings…'; $('verdictSub').textContent=l?`Newest so far: ${fmtDT(l.t)}.`:'';
+    setProjRel(todayReleases(ctx)); $('releaseStatus').textContent='Checking the dam gauge…'; $('timeline').innerHTML='';
+    $('reasons').innerHTML=''; $('tiles').innerHTML=''; $('tilesBar').hidden=true; return;
+  }
+  nowTiles(ctx);
   setProjRel(todayReleases(ctx));
   if(LIVE_TL){ $('releaseStatus').textContent=LIVE_TL.status; $('timeline').innerHTML=LIVE_TL.html; }
   const {now,condScore,R,phaseTxt}=LAST; const sunT=sun(now);

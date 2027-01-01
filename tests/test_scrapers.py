@@ -4,7 +4,7 @@ import sys, json, pathlib, datetime, unittest
 from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import scrape_tva as tva, scrape_duke as duke
+import scrape_tva as tva, scrape_duke as duke, scrape_schedule as usace
 from lib import schedule as S
 FX = ROOT / "tests" / "fixtures"
 ET = ZoneInfo("America/New_York")
@@ -101,6 +101,51 @@ class Duke(unittest.TestCase):
             want = next(x for x in cfg["access"] if x["id"] == aid)["arrive"][k]
             self.assertLess(abs(off - want) * 60, 5, (a, off, want)); checked += 1
         self.assertGreaterEqual(checked, 4)
+
+class Buford(unittest.TestCase):
+    """The Corps' new JSON feed (saved 2027-01-01) and the merge with the old page."""
+    body = (FX / "usace/sepa-schedule.json").read_text()
+    now = datetime.datetime(2027, 1, 1, 16, 0, tzinfo=datetime.timezone.utc)
+    def test_fixture_days_and_hours(self):
+        days, revs = usace.parse_feed(self.body)
+        self.assertEqual(revs, {"2026-12-29": 1, "2026-12-30": 2, "2026-12-31": 1})
+        self.assertEqual(sorted(days["2026-12-30"]), list(range(24)))
+        # Key "0700" is the hour starting 07:00 Eastern: the dam gauge rose at 07:15 on each of these days
+        self.assertEqual({h: mw for h, mw in days["2026-12-30"].items() if mw > 20}, {7: 86.0})
+        self.assertEqual({h: mw for h, mw in days["2026-12-31"].items() if mw > 20}, {7: 88.0})
+    def test_2400_is_midnight_next_day(self):
+        days, _ = usace.parse_feed(self.body)
+        self.assertEqual(sorted(days["2026-12-29"]), list(range(1, 24)))   # first day: no "2400" from the day before
+        self.assertEqual(list(days["2027-01-01"]), [0])
+    def doc(self, hours, project="BUFORD"):
+        return json.dumps({"schedules": [{"date": "2027-01-05", "revision": 1, "projects": {project: {"SCH": hours}}}]})
+    def test_rejects_text_value(self):
+        h = {f"{i:02d}00": 6 for i in range(1, 25)}; h["0700"] = "<img src=x onerror=alert(1)>"
+        with self.assertRaises(ValueError): usace.parse_feed(self.doc(h))
+    def test_rejects_short_day_missing_dam_and_empty(self):
+        with self.assertRaises(ValueError): usace.parse_feed(self.doc({f"{i:02d}00": 6 for i in range(1, 10)}))
+        with self.assertRaises(KeyError): usace.parse_feed(self.doc({f"{i:02d}00": 6 for i in range(1, 25)}, "CARTERS"))
+        with self.assertRaises(ValueError): usace.parse_feed(json.dumps({"schedules": []}))
+    def test_page_wins_and_differences_are_logged(self):
+        feed, revs = usace.parse_feed(self.body)
+        page = {"2026-12-30": {**{h: 6.0 for h in range(24)}, 6: 86.0}}       # page says 06:00, feed says 07:00
+        out = usace.combine({"days": {}}, page, feed, revs, self.now)
+        day = {h["hour"]: h["mw"] for h in out["days"]["2026-12-30"]}
+        self.assertEqual((day[6], day[7]), (86.0, 6.0))
+        self.assertEqual([(d["hour"], d["page"], d["feed"]) for d in out["compare"]["differ"]], [(6, 86.0, 6.0), (7, 6.0, 86.0)])
+        self.assertIn("2026-12-31", out["days"])                               # days only the feed has are kept
+        again = usace.combine(out, page, feed, revs, self.now)
+        self.assertEqual(len(again["compare"]["differ"]), 2)                   # the same difference is logged once
+    def test_feed_alone_keeps_stored_days(self):
+        feed, revs = usace.parse_feed(self.body)
+        store = {"days": {"2026-12-20": [{"hour": 7, "mw": 50.0}]}, "updated": "x"}
+        out = usace.combine(store, None, feed, revs, self.now)
+        self.assertEqual(out["days"]["2026-12-20"], [{"hour": 7, "mw": 50.0}])
+        self.assertEqual(out["source"], usace.FEED); self.assertEqual(out["revisions"]["2026-12-30"], 2)
+    def test_page_alone_and_pruning(self):
+        store = {"days": {"2026-10-01": [{"hour": 7, "mw": 50.0}]}}
+        out = usace.combine(store, {"2027-01-01": {h: 6.0 for h in range(1, 24)}}, None, None, self.now)
+        self.assertEqual(list(out["days"]), ["2027-01-01"]); self.assertEqual(out["source"], usace.PAGE)
 
 class Writer(unittest.TestCase):
     def test_refuses_empty(self):

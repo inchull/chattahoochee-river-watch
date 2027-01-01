@@ -20,7 +20,8 @@ Live at https://hoochwatch.com. Every link and data fetch is relative, so the si
   `js/engine-lite.js` and `js/ui-lite.js`. To add a river: write `rivers/<slug>.json`, add it to
   `rivers/index.json`, run `python3 -I scripts/build_pages.py`.
 - Scrapers (standard library only), run hourly by `.github/workflows/schedule.yml`:
-  - `scripts/scrape_schedule.py`: Buford Dam (USACE Mobile District) into `data/schedule.json`.
+  - `scripts/scrape_schedule.py`: Buford Dam (USACE Mobile District) into `data/schedule.json`. Reads the old
+    web page (retired after 31 Jan 2027) and the JSON feed behind its replacement, and logs any hour where they differ.
   - `scripts/scrape_morganfalls.py`: Morgan Falls (Georgia Power) into `data/morganfalls.json`.
   - `scripts/scrape_tva.py`: every TVA dam named in `rivers/*.json` into `data/dams/tva-<id>.json`.
   - `scripts/scrape_duke.py`: every Duke dam named in `rivers/*.json` into `data/dams/duke-<id>.json`.

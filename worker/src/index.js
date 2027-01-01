@@ -35,10 +35,11 @@ async function forecast() {
 }
 const CP = ['00060', '00065', '63680', '99407', '00010', '00045'];
 // every: minutes between pulls
+// text/plain, not text/csv: Cloudflare only compresses the former
 const FEEDS = {
-  'chatt-recent': { every: 10, type: 'text/csv', pull: () => usgs(CHATT, CP, 12, s.med) },
-  'chatt-history': { every: 60, type: 'text/csv', pull: () => usgs(CHATT, CP, 6 * 24, s.med) },
-  'rivers-recent': { every: 10, type: 'text/csv', pull: () => usgs(uniq(LITE.map(g => g.site)), uniq(LITE.flatMap(g => g.params)), 48, LITE[0].site) },
+  'chatt-recent': { every: 10, type: 'text/plain', pull: () => usgs(CHATT, CP, 12, s.med) },
+  'chatt-history': { every: 60, type: 'text/plain', pull: () => usgs(CHATT, CP, 6 * 24, s.med) },
+  'rivers-recent': { every: 10, type: 'text/plain', pull: () => usgs(uniq(LITE.map(g => g.site)), uniq(LITE.flatMap(g => g.params)), 48, LITE[0].site) },
   'forecast': { every: 60, type: 'application/json', pull: forecast },
 };
 async function ages(env) {

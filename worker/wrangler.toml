@@ -7,7 +7,7 @@ crons = ["*/10 * * * *"]
 
 [[kv_namespaces]]
 binding = "FEEDS"
-id = "FILLED_IN_AT_SETUP"
+id = "c6d3be591daa48e9aa4e8e86a0593953"
 
 [observability]
 enabled = true

@@ -32,8 +32,8 @@ const toLocalInput=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDa
 const dayStart=t=>{const d=new Date(t); return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 
 // ---- Saved copies (worker/): gauge readings and forecast collected every 10 min for all visitors ----
-// Empty = not set up; the page then asks USGS and the Weather Service itself, as it does when a copy is missing or old.
-const FEED_BASE=window.FEED_BASE??'';
+// If a copy is missing or old the page asks USGS and the Weather Service itself.
+const FEED_BASE=window.FEED_BASE??'https://hoochwatch-data.hoochwatch-data.workers.dev/v1/';
 async function feedGet(name,maxAgeMin){
   if(!FEED_BASE) throw new Error('no saved copies');
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),4000);

@@ -19,7 +19,13 @@ function cacheSave(S,fetchedAt){
 }
 const USGS_GROUPS=[[[SITES.dam],'00060'],[[SITES.med],'00060,00065,63680,99407,00010,00045'],[[SITES.atl],'00060,00065,63680,99407,00010'],
   [[SITES.buf,SITES.pow],'63680'],[[SITES.settles,SITES.ros,SITES.mfd],'00060'],[RAIN_SITES.filter(x=>x!==SITES.med),'00045']];
-const fetchUSGS=since=>usgsPull(USGS_GROUPS,since||histStart());
+// Our saved copy first (the last 12 h, plus 6 days when this phone has less than that); USGS itself only if it's missing or old
+async function fetchUSGS(since){
+  try{
+    const want=wantOf(USGS_GROUPS), recent=feedGet('chatt-recent',45), hist=since>Date.now()-11*H?null:feedGet('chatt-history',180);
+    const [r,h]=await Promise.all([recent,hist]), R=usgsCsv(r,want); return h?mergeSeries(usgsCsv(h,want),R):R;
+  }catch(e){ return usgsPull(USGS_GROUPS,since||histStart()); }
+}
 function mergeSeries(old,add){
   const cut=histStart(), out={};
   for(const k of new Set([...Object.keys(old),...Object.keys(add)])){
@@ -711,8 +717,8 @@ let FORECAST=null;
 async function loadForecast(){
   try{ const c=JSON.parse(localStorage.getItem('nwsFc2')||'null'); if(c&&Date.now()-c.at<H){ FORECAST=c; return; } }catch(e){}
   try{
-    const pt=await (await fetch('https://api.weather.gov/points/'+RIVER.nwsPoint)).json();
-    const fc=await (await fetch(pt.properties.forecastHourly)).json();
+    let fc; try{ fc=JSON.parse(await feedGet('forecast',180)); }
+    catch(e){ const pt=await (await fetch('https://api.weather.gov/points/'+RIVER.nwsPoint)).json(); fc=await (await fetch(pt.properties.forecastHourly)).json(); }
     const per=(fc.properties.periods||[]).filter(p=>+new Date(p.endTime)>Date.now() && +new Date(p.startTime)<Date.now()+72*H);
     const wet=per.filter(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value||0)>=40);
     const pp=p=>p.probabilityOfPrecipitation.value, lk=wet.find(p=>pp(p)>=60), top=wet.reduce((m,p)=>pp(p)>pp(m)?p:m,wet[0]);

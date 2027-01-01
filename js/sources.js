@@ -67,7 +67,9 @@ async function loadGauges(river){
   const G=river.gauges||[]; if(!G.length) return {};
   const params=[...new Set(G.flatMap(g=>g.params))].join(',');
   try{
-    const S=await usgsPull([[G.map(g=>g.site),params]],Date.now()-48*HR);
+    const groups=[[G.map(g=>g.site),params]]; let S;
+    try{ S=usgsCsv(await feedGet('rivers-recent',45),wantOf(groups)); if(!Object.keys(S).length) throw 0; }
+    catch(e){ S=await usgsPull(groups,Date.now()-48*HR); }
     for(const k in S) S[k]=S[k].map(p=>({t:+p.t,v:p.v}));
     return S;
   }catch(e){ return {error:e.message||String(e)}; }

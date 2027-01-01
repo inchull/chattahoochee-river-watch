@@ -1,0 +1,13 @@
+name = "hoochwatch-data"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[kv_namespaces]]
+binding = "FEEDS"
+id = "FILLED_IN_AT_SETUP"
+
+[observability]
+enabled = true

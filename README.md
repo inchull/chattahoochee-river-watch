@@ -36,3 +36,9 @@ Live at https://hoochwatch.com. Every link and data fetch is relative, so the si
 
 Data: USGS gauges, the USACE Mobile District hydropower schedule, Georgia Power, TVA and Duke Energy. Operators can
 change releases without notice. Check before you go.
+
+## Saved copies (`worker/`)
+A Cloudflare Worker pulls gauge readings every 10 minutes and the forecast hourly, and starts the schedule job on GitHub
+every 30 minutes. Pages read those copies (`FEED_BASE` in `js/core.js`) and ask USGS or the Weather Service directly only
+when a copy is missing or too old. Deploy: `cd worker && npx wrangler deploy`. Secret: `GITHUB_TOKEN` (fine-grained, this
+repo only, Actions read and write).

@@ -362,12 +362,14 @@ function render(){
   renderBanners(); syncWhen(a); renderVerdict(a); renderTiles(a); renderTimeline(a); renderMap(a); renderBest(a); renderSchedule(); renderChart(); renderAccess(a); renderFoot();
 }
 // The schedule files are small and local: show them first, then add the USGS gauges when they answer
+let lastLoad=0;
 async function loadAll(){
+  lastLoad=Date.now();
   const g=loadGauges(RIVER);
   LOADED=await Promise.all(RIVER.dams.map(d=>loadDam(d,BASE))); render();
   if((RIVER.gauges||[]).length){ GAUGES=await g; render(); }
 }
 controls();
 loadAll();
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) loadAll(); });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-lastLoad>2*60e3) loadAll(); });
 setInterval(()=>{ if(!document.hidden) loadAll(); },10*60e3);

@@ -31,11 +31,23 @@ const pad2=n=>String(n).padStart(2,'0');
 const toLocalInput=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const dayStart=t=>{const d=new Date(t); return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 
+// ---- Saved copies (worker/): gauge readings and forecast collected every 10 min for all visitors ----
+// Empty = not set up; the page then asks USGS and the Weather Service itself, as it does when a copy is missing or old.
+const FEED_BASE=window.FEED_BASE??'';
+async function feedGet(name,maxAgeMin){
+  if(!FEED_BASE) throw new Error('no saved copies');
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),4000);
+  try{ const r=await fetch(FEED_BASE+name,{signal:ctl.signal}); if(!r.ok) throw new Error('HTTP '+r.status);
+    if(!(Date.now()-r.headers.get('X-Fetched-At')<maxAgeMin*60e3)) throw new Error('saved copy is old');
+    return await r.text(); }finally{ clearTimeout(tm); }
+}
+const wantOf=groups=>new Set(groups.flatMap(([ss,ps])=>ss.flatMap(s=>ps.split(',').map(p=>s+':'+p))));
+
 // ---- USGS readings ----
 // groups: [[sites...], 'param,param'] pairs. Returns {"site:param":[{t:Date,v}]} for readings since `since` (ms).
 // USGS's newer service answers one combined request in about a second; the older one takes 4-40 s, so it is only the backup.
 async function usgsPull(groups,since){
-  const want=new Set(groups.flatMap(([ss,ps])=>ss.flatMap(s=>ps.split(',').map(p=>s+':'+p))));
+  const want=wantOf(groups);
   const iso=new Date(since).toISOString().replace(/\.\d+Z$/,'Z');
   try{ return await usgsNew(want,iso); }catch(e){ return usgsOld(groups,iso); }
 }
@@ -45,6 +57,10 @@ async function usgsNew(want,iso){
     `&limit=${LIM}&monitoring_location_id=${uniq(0).map(s=>'USGS-'+s).join(',')}&parameter_code=${uniq(1).join(',')}&time=${iso}/..`;
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),8000); let txt;
   try{ const r=await fetch(url,{cache:'no-store',signal:ctl.signal}); if(!r.ok) throw new Error('HTTP '+r.status); txt=await r.text(); }finally{ clearTimeout(tm); }
+  return usgsCsv(txt,want,LIM);
+}
+// The newer service's CSV -> {"site:param":[{t,v}]}
+function usgsCsv(txt,want,LIM=50000){
   const rows=txt.trim().split(/\r?\n/).map(l=>l.split(',')), h=rows.shift();
   const [cs,cp,ct,cv]=['monitoring_location_id','parameter_code','time','value'].map(n=>h.indexOf(n));
   if(Math.min(cs,cp,ct,cv)<0||!rows.length||rows.length>=LIM) throw new Error('unexpected USGS answer');

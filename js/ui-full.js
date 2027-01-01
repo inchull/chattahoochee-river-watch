@@ -67,7 +67,7 @@ async function load(force){
 
 
 
-let TILE_NOW=false;
+let TILE_NOW=false, NOW_EST=false;
 // Condition tiles for the selected ramp at time T (null = now). Stage is only measured at Medlock, so other ramps
 // show the water level in words; their numbers are estimated from the gauges on either side.
 function tilesHTML(ctx,T,tag){
@@ -88,18 +88,34 @@ function tilesHTML(ctx,T,tag){
 }
 // "Now" tiles. Away from Medlock, say the numbers are estimates.
 const estNote=L=>L.id==='medlock'?'':` Estimated for ${L.name} from the nearest USGS gauges.`;
+// USGS posts readings late, often by an hour or more, so "now" tiles are really the newest reading. Say when that
+// was. Once it is over 30 minutes old, offer an estimate for this minute: the same model the Fish-at times use,
+// run forward from the newest reading.
+const STALE=30*60e3;
+const readAt=(ctx,L)=>{const r=last(ctx.S[(L.pool==='lower'?SITES.atl:SITES.med)+':00065']); return r?+r.t:null};
+const readTxt=(ctx,rt)=>`${fmtT(new Date(rt))}, ${fmtDur(Math.max(0,+ctx.now-rt)/H)} ago`;
 function nowTiles(ctx){
-  const n=estNote(launch()).trim();
-  $('tilesBar').hidden=!n; $('tilesTabs').hidden=true; $('tilesNote').textContent=n;
-  $('tiles').innerHTML=tilesHTML(ctx,null,launch().id==='medlock'?'':'Estimated');
+  const L=launch(), med=L.id==='medlock', rt=readAt(ctx,L), old=rt!=null&&+ctx.now-rt>STALE;
+  $('tilesBar').hidden=rt==null&&med; $('tilesTabs').hidden=!old;
+  if(old){
+    $('tilesNow').textContent=`${med?'Measured':'Readings'} ${fmtT(new Date(rt))}`; $('tilesFc').textContent='Estimated now';
+    $('tilesNow').setAttribute('aria-pressed',String(!NOW_EST)); $('tilesFc').setAttribute('aria-pressed',String(NOW_EST));
+  }
+  if(old&&NOW_EST){
+    $('tilesNote').textContent=`Estimated ${L.name} conditions right now, worked out from the dam releases and the ${fmtT(new Date(rt))} gauge readings. Not a live reading.`;
+    $('tiles').innerHTML=tilesHTML({...ctx,now:new Date(rt)},+ctx.now,'Estimated'); return;
+  }
+  $('tilesNote').textContent=rt==null?estNote(L).trim():med?`Measured at ${readTxt(ctx,rt)}.`:`Estimated for ${L.name} from the USGS gauge readings at ${readTxt(ctx,rt)}.`;
+  $('tiles').innerHTML=tilesHTML(ctx,null,med?'':'Estimated');
 }
 // Tiles for a picked Fish-at time. Only a past time at Medlock is an actual gauge reading; all else is estimated.
 function projTiles(ctx,T,pj){
   const L=launch(), word=pj==='measured'?'Measured':'Estimated';
   const whenTxt=`${new Date(T).toLocaleDateString([], {weekday:'short'})} ${fmtT(new Date(T))}`;
-  $('tilesBar').hidden=false; $('tilesTabs').hidden=false; $('tilesFc').textContent=`${word} ${whenTxt}`;
+  const rt=readAt(ctx,L);
+  $('tilesBar').hidden=false; $('tilesTabs').hidden=false; $('tilesNow').textContent='Now'; $('tilesFc').textContent=`${word} ${whenTxt}`;
   $('tilesNow').setAttribute('aria-pressed',String(TILE_NOW)); $('tilesFc').setAttribute('aria-pressed',String(!TILE_NOW));
-  if(TILE_NOW){ $('tilesNote').textContent=`${L.name} right now, not for the time you picked.${estNote(L)}`; $('tiles').innerHTML=tilesHTML(ctx,null,launch().id==='medlock'?'':'Estimated'); return; }
+  if(TILE_NOW){ $('tilesNote').textContent=`${L.name} ${rt==null?'right now':`at the newest gauge reading (${readTxt(ctx,rt)})`}, not for the time you picked.${estNote(L)}`; $('tiles').innerHTML=tilesHTML(ctx,null,launch().id==='medlock'?'':'Estimated'); return; }
   $('tilesNote').textContent=`${word} ${L.name} conditions for ${whenTxt}, not live readings.`;
   $('tiles').innerHTML=tilesHTML(ctx,T,word);
 }
@@ -630,7 +646,7 @@ function applyWhen(){
   syncWhen(); if(LAST) renderWindows();
 }
 function whenControls(){
-  for(const [id,v] of [['tilesNow',true],['tilesFc',false]]) $(id).addEventListener('click',()=>{ TILE_NOW=v; if(LAST) renderWindows(); });
+  for(const [id,v] of [['tilesNow',true],['tilesFc',false]]) $(id).addEventListener('click',()=>{ if(FISH_AT) TILE_NOW=v; else NOW_EST=!v; if(LAST) renderWindows(); });
   $('tDayW').addEventListener('change',applyWhen);
   $('tTimeW').addEventListener('change',applyWhen);
   $('tNow').addEventListener('click',()=>{ FISH_AT=null; showWhenMsg(''); syncWhen(); if(LAST) renderWindows(); });

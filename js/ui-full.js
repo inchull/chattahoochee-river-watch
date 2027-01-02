@@ -373,7 +373,7 @@ function driftPage(){
   DRIFT_LAST={day,path:r.pts,ramps:[from.id,to.id]};
   renderMap(ctx,{svg:'dmap',read:'dRead',...DRIFT_LAST});
   const posted=SCHED&&SCHED.days[dayKey(day)];
-  $('dFoot').textContent=`${dayKey(day)<dayKey(ctx.now)?'Past day: uses the actual dam releases.':posted?'Uses the Corps schedule posted for this day.':'The Corps hasn’t posted this day’s schedule, so this assumes no new release. Releases ran every day of the last 60.'} Clarity, E. coli and temperature come from the Medlock gauge.`;
+  $('dFoot').textContent=`${dayKey(day)<dayKey(ctx.now)?'Past day: uses the actual dam releases.':posted?'Uses the Corps schedule posted for this day.':'The Corps hasn’t posted this day’s schedule, so this assumes no new release. '+recentStarts()} Clarity, E. coli and temperature come from the Medlock gauge.`;
 }
 function driftControls(){
   $('dFrom').innerHTML=rampOptions(LAUNCHES.filter(x=>nextRamp(x)));
@@ -514,6 +514,13 @@ function renderClosed(T,sunT,L,projected){
   const opens=new Date(+next-30*60e3);
   $('verdictSub').textContent=`${projected?`${+t<Date.now()?'Looking back at':'Projected for'} ${t.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})} ${fmtT(t)} at ${L.name}. `:''}Fishing opens ${opens.toDateString()===t.toDateString()?'':opens.toLocaleDateString([], {weekday:'short'})+' '}at ${fmtT(opens)}.`;
   $('reasons').innerHTML=[['b',`Outside legal fishing hours: 30 min before sunrise (${fmtT(sunT.rise)}) to 30 min after sunset (${fmtT(sunT.set)}).`]].map(([c,x])=>`<li><i class="dot ${c}"></i><span>${x}</span></li>`).join('');
+}
+// When the last 5 posted days' releases started, newest first: shown for a day the Corps hasn't posted yet
+function recentStarts(){
+  const today=dayKey(new Date()), days=SCHED?Object.keys(SCHED.days).filter(d=>d<=today).sort().slice(-5):[], all=schedReleases();
+  // A block that carries on from the night before is not a new start
+  const st=all.filter(r=>days.includes(dayKey(r.on))&&!all.some(x=>+x.off===+r.on)).sort((a,b)=>b.on-a.on);
+  return st.length?`Recent releases started ${st.map(r=>`${r.on.toLocaleDateString([], {weekday:'short'})} ${fmtH(+r.on)}`).join(', ')}.`:'';
 }
 // Live mode: list today's releases (measured at the dam, or from the Corps schedule)
 function todayReleases(ctx){
@@ -789,7 +796,7 @@ function renderWindows(){
     html+=dayRow(d,ctx,{isToday:dayKey(d)===dayKey(now),meta:`Dam schedule: <b>${SCHED&&SCHED.days[dayKey(d)]?relTxt(schedDay):lastChecked()}</b>`});
   }
   const tom=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
-  if(!SCHED||!SCHED.days[dayKey(tom)]) html+=`<div class="day"><div class="d">${tom.toLocaleDateString([], {weekday:'short'})}<small>${tom.toLocaleDateString([], {month:'short',day:'numeric'})}</small></div><div class="meta">The Corps hasn’t posted this schedule yet. Releases ran every day of the last 60, most starting 4–7 PM.</div></div>`;
+  if(!SCHED||!SCHED.days[dayKey(tom)]) html+=`<div class="day"><div class="d">${tom.toLocaleDateString([], {weekday:'short'})}<small>${tom.toLocaleDateString([], {month:'short',day:'numeric'})}</small></div><div class="meta">The Corps hasn’t posted this schedule yet. ${recentStarts()}</div></div>`;
   $('ahead').innerHTML=html;
   renderMap(ctx,mapPick());
   route();

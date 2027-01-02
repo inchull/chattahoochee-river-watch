@@ -142,6 +142,12 @@ class Buford(unittest.TestCase):
         out = usace.combine(store, None, feed, revs, self.now)
         self.assertEqual(out["days"]["2026-12-20"], [{"hour": 7, "mw": 50.0}])
         self.assertEqual(out["source"], usace.FEED); self.assertEqual(out["revisions"]["2026-12-30"], 2)
+    def test_midnight_spill_is_not_a_posted_day(self):
+        feed, revs = usace.parse_feed(self.body)
+        out = usace.combine({"days": {}}, None, feed, revs, self.now)
+        self.assertIn("2026-12-31", out["days"]); self.assertNotIn("2027-01-01", out["days"])
+        out = usace.combine(out, {"2027-01-01": {h: 6.0 for h in range(1, 24)}}, feed, revs, self.now)
+        self.assertEqual([h["hour"] for h in out["days"]["2027-01-01"]], list(range(24)))   # midnight comes back with the day
     def test_page_alone_and_pruning(self):
         store = {"days": {"2026-10-01": [{"hour": 7, "mw": 50.0}]}}
         out = usace.combine(store, {"2027-01-01": {h: 6.0 for h in range(1, 24)}}, None, None, self.now)

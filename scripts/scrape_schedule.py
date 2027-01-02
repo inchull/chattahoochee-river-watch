@@ -89,7 +89,10 @@ def combine(store, page, feed, revs, now):
     cmp_["differ"] = diffs[-KEEP_DIFFS:]
     cut = (now.date() - datetime.timedelta(days=S.KEEP_DAYS)).isoformat()
     out = dict(store)
-    out["days"] = {d: [{"hour": h, "mw": hrs[h]} for h in sorted(hrs)] for d, hrs in sorted(days.items()) if d >= cut}
+    # The feed's last day spills its "2400" hour into the next day. A day holding only that is not posted yet, and the
+    # page reads any stored day as a full schedule ("no release"), so it is left out until the rest arrives.
+    out["days"] = {d: [{"hour": h, "mw": hrs[h]} for h in sorted(hrs)] for d, hrs in sorted(days.items())
+                   if d >= cut and set(hrs) != {0}}
     out["updated"] = stamp
     out["source"] = PAGE if page else FEED
     out["compare"] = cmp_

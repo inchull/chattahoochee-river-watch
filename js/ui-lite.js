@@ -65,22 +65,25 @@ function pickWhen(){
   if(FISH&&Math.abs(FISH-Date.now())<15*60e3) FISH=null;
   render();
 }
+// How far back Fish at goes: a week, or the start of the stored schedule if that is later
+const BACK_DAYS=7;
 function syncWhen(a){
   const now=Date.now(), k=accessKnown(CTX,a), today=rDayKey(now);
   const last=k?rDayKey(Math.max(now,k.end-1)):today;
-  if(FISH&&k&&(FISH>=k.end||FISH<k.start)) FISH=null;
+  const first=k?rDayKey(Math.min(now,Math.max(k.start,now-BACK_DAYS*24*HR))):today;
+  if(FISH&&k&&(FISH>=k.end||FISH<k.start||rDayKey(FISH)<first)) FISH=null;
   // A day is pickable once the posted schedule reaches fishing hours (30 min before sunrise); otherwise it's
   // listed grayed out so it's clear the schedule isn't posted yet, instead of a pick that snaps back to Today
-  const open=d=>d===today||(k&&k.end>+sunOn(d).rise-30*60e3);
-  const cur=FISH||now, days=[]; let d=today; for(;d<=last&&open(d);d=addDays(d,1)) days.push(d);
+  const open=d=>d<=today||(k&&k.end>+sunOn(d).rise-30*60e3);
+  const cur=FISH||now, days=[]; let d=first; for(;d<=last&&open(d);d=addDays(d,1)) days.push(d);
   $('day').innerHTML=days.map(d=>`<option value="${d}"${d===rDayKey(cur)?' selected':''}>${d===today?'Today':rDate(rTime(d,12*60))}</option>`).join('')
     +(k?`<option value="${d}" disabled>${rDate(rTime(d,12*60))} · not posted yet</option>`:'');
   const dk=$('day').value; let html=FISH?'':'<option value="now" selected>Now</option>';
-  for(let m=0;m<1440;m+=30){ const t=rTime(dk,m); if(k&&(t>=k.end||t<k.start-0)) continue; if(dk===today&&t<now-30*60e3) continue;
+  for(let m=0;m<1440;m+=30){ const t=rTime(dk,m); if(k&&(t>=k.end||t<k.start-0)) continue;
     const sel=FISH&&tzParts(FISH).h*60+tzParts(FISH).mi===m&&rDayKey(FISH)===dk; html+=`<option value="${m}"${sel?' selected':''}>${rT(t)}</option>`; }
   $('time').innerHTML=html;
   $('nowBtn').setAttribute('aria-pressed',FISH?'false':'true');
-  $('whenNote').textContent=WHEN_MSG+(k?`Times are ${RIVER.tzLabel==='ET'?'Eastern':RIVER.tz} time. ${opName()} has posted releases through ${rDate(k.end-1)} ${rT(k.end-1)}; later days unlock when it posts more.`:`No schedule loaded, so only the gauges are shown.`);
+  $('whenNote').textContent=WHEN_MSG+(k?`Times are ${RIVER.tzLabel==='ET'?'Eastern':RIVER.tz} time. Pick any time back to ${rDate(Math.max(k.start,rTime(first)))} to see past conditions. ${opName()} has posted releases through ${rDate(k.end-1)} ${rT(k.end-1)}; later days unlock when it posts more.`:`No schedule loaded, so only the gauges are shown.`);
 }
 
 // ---- Verdict for the chosen access point and time ----
@@ -117,9 +120,11 @@ function renderVerdict(a){
     if(nx) R.push(['w',`Next release: ${relDesc(nx.e)} from ${rDT(nx.e.on)}; water here about ${rDT(nx.arrive)} (watch from ${rT(nx.riseFrom)}).`]);
     else if(CTX.known) R.push(['g',`No more releases reach here through ${rDate(accessKnown(CTX,a).end-1)} ${rT(accessKnown(CTX,a).end-1)}, as far as ${opName()} has posted.`]);
   }
-  const tf=sensor(CTX,a,'00010'), tu=sensor(CTX,a,'63680');
-  if(tf){ const f=tf.v*9/5+32; R.push([f>68?'b':f>65||f<45?'w':'g',`Water ${f.toFixed(0)}°F at the ${esc(tf.g.name)} gauge${f>68?': too warm for trout':f>65?': getting warm':f<45?': cold, fish slow and deep':', in the trout range'}.`]); }
-  if(tu){ const b=turbBandL(tu.v); R.push([b.c,`Turbidity ${tu.v} FNU at ${esc(tu.g.name)}: ${b.name.toLowerCase()}${RIVER.turbBands.provisional?' (provisional bands)':''}.`]); }
+  const tf=sensor(CTX,a,'00010',T), tu=sensor(CTX,a,'63680',T), at=x=>x.past?` at ${rT(x.t)}`:'';
+  if(T<CTX.now&&!tf&&!tu&&(RIVER.gauges||[]).some(g=>g.params.includes('00010')||g.params.includes('63680'))&&(sensor(CTX,a,'00010')||sensor(CTX,a,'63680')))
+    R.push(['w','No gauge reading is kept for that time (the page holds the last 2 days), so this score uses the water level and time of day only.']);
+  if(tf){ const f=tf.v*9/5+32; R.push([f>68?'b':f>65||f<45?'w':'g',`Water ${f.toFixed(0)}°F at the ${esc(tf.g.name)} gauge${at(tf)}${f>68?': too warm for trout':f>65?': getting warm':f<45?': cold, fish slow and deep':', in the trout range'}.`]); }
+  if(tu){ const b=turbBandL(tu.v); R.push([b.c,`Turbidity ${tu.v} FNU at ${esc(tu.g.name)}${at(tu)}: ${b.name.toLowerCase()}${RIVER.turbBands.provisional?' (provisional bands)':''}.`]); }
   for(const z of zs) if(z.kind!=='closed'&&z.active) R.push(['w',`<b>${esc(z.name)}.</b> ${esc(z.text)}`]);
   R.push(['w',`Sunrise ${rT(s.rise)}, sunset ${rT(s.set)}.`]);
   $('reasons').innerHTML=R.map(([c,t])=>li(c,t)).join('');

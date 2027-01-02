@@ -58,11 +58,17 @@ function waterAt(ctx,a,t){
   return best;
 }
 
-// ---- Sensors: the latest reading of a parameter at the gauge nearest the access point ----
-function sensor(ctx,a,p){
+// ---- Sensors: a parameter's reading at the gauge nearest the access point. For now and future times that is the
+// latest reading; for a past time t it is the reading taken then (within 2 h), or nothing when the page holds no
+// reading that old (it loads the last 2 days) ----
+function sensor(ctx,a,p,t){
   const G=(RIVER.gauges||[]).filter(g=>g.params.includes(p)&&ctx.gauges[g.site+':'+p]&&ctx.gauges[g.site+':'+p].length);
   if(!G.length) return null;
   const g=G.reduce((x,y)=>Math.abs(y.mile-a.mile)<Math.abs(x.mile-a.mile)?y:x), arr=ctx.gauges[g.site+':'+p], l=arr[arr.length-1];
+  if(t!=null&&t<l.t){
+    let i=arr.length-1; while(i>=0&&arr[i].t>t) i--;
+    return i>=0&&t-arr[i].t<=2*HR?{g,v:arr[i].v,t:arr[i].t,past:true}:null;
+  }
   if(ctx.now-l.t>6*HR) return null;
   return {g,v:l.v,t:l.t};
 }
@@ -76,7 +82,7 @@ function pointScore(ctx,a,t,mode){
   const key=rDayKey(t), s=sunOn(key);
   if(t<+s.rise-30*60e3||t>+s.set+30*60e3) return {q:null,dark:true,w};
   let q=QBASE[mode][w.water];
-  const tf=sensor(ctx,a,'00010'), tu=sensor(ctx,a,'63680');
+  const tf=sensor(ctx,a,'00010',t), tu=sensor(ctx,a,'63680',t);
   if(tf){ const f=tf.v*9/5+32; q+= f>68?-40: f>65?-10: f<45?-8:0; }
   if(tu){ q+= tu.v<=3?0: tu.v>=10?-45: -45*(tu.v-3)/7; }
   // Low light fishes best: up to -10 around midday

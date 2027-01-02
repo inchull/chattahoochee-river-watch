@@ -19,6 +19,9 @@ CASES = [
   ["10:00 AM Release water at Big Springs Rd", "Release water: high and fast here", "Back down here about 2:00 PM"], ["NaN", "undefined"]),
  ("sh-arrival-pacific-viewer", "south-holston", dict(now=Z("2026-12-04T15:15Z"), ls=acc("south-holston", "big-springs-rd")), "America/Los_Angeles",
   ["10:00 AM Release water at Big Springs Rd", "Times are Eastern time"], ["7:00 AM Release water"]),
+ # Fish at offers times earlier today (10:15 AM now), not only the ones still to come
+ ("sh-past-times-pickable", "south-holston", dict(now=Z("2026-12-04T15:15Z"), ls=acc("south-holston", "big-springs-rd")), "America/New_York",
+  ["Pick any time back to", 'dom:<option value="360">6:00 AM</option>', 'dom:<option value="1020">5:00 PM</option>'], ["NaN", "undefined"]),
  ("sh-rising", "south-holston", dict(now=Z("2026-12-04T14:45Z"), ls=acc("south-holston", "big-springs-rd")), "America/New_York",
   ["Release water arriving here", "Get out of the river"], []),
  ("sh-low-after-recession", "south-holston", dict(now=Z("2026-12-04T20:45Z"), ls=acc("south-holston", "big-springs-rd")), "America/New_York",

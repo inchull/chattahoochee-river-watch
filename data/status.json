@@ -3,45 +3,45 @@
   "counts": {
    "blocks": 7
   },
-  "lastSuccess": "2027-01-02T11:01Z"
+  "lastSuccess": "2027-01-02T11:31Z"
  },
  "duke-west-fork": {
   "counts": {
    "blocks": 3
   },
-  "lastSuccess": "2027-01-02T11:01Z"
+  "lastSuccess": "2027-01-02T11:31Z"
  },
  "tva-BRDG1": {
   "counts": {
    "blocks": 2,
-   "observed": 26
+   "observed": 25
   },
-  "lastSuccess": "2027-01-02T11:01Z"
+  "lastSuccess": "2027-01-02T11:30Z"
  },
  "tva-SHDT1": {
   "counts": {
    "blocks": 6,
-   "observed": 26
+   "observed": 25
   },
-  "lastSuccess": "2027-01-02T11:01Z"
+  "lastSuccess": "2027-01-02T11:30Z"
  },
  "tva-WL": {
   "counts": {
    "blocks": 6,
-   "observed": 26
+   "observed": 25
   },
-  "lastSuccess": "2027-01-02T11:01Z"
+  "lastSuccess": "2027-01-02T11:30Z"
  },
  "usace-buford-feed": {
   "counts": {
    "days": 4
   },
-  "lastSuccess": "2027-01-02T11:00Z"
+  "lastSuccess": "2027-01-02T11:30Z"
  },
  "usace-buford-page": {
   "counts": {
    "days": 3
   },
-  "lastSuccess": "2027-01-02T11:00Z"
+  "lastSuccess": "2027-01-02T11:30Z"
  }
 }
